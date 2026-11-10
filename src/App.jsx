@@ -107,6 +107,17 @@ function Cover({ content, index = 0, large = false }) {
     </div>
   );
 }
+function CalendarCardBody({ content }) {
+  return (
+    <>
+      <Cover content={content} index={0} />
+      <span className="id-chip video">{content.code}</span>
+      <b>{content.title}</b>
+      <small>{content.releaseTime} WIB</small>
+      <Status value={content.status} />
+    </>
+  );
+}
 
 export default function App() {
   const [data, setData] = useState(null),
@@ -120,15 +131,16 @@ export default function App() {
     [calendar, setCalendar] = useState(false),
     [saveState, setSaveState] = useState("loading"),
     [toast, setToast] = useState(""),
+    [dragging, setDragging] = useState(null),
     [loadError, setLoadError] = useState("");
   const timer = useRef(),
     generation = useRef(0),
     toastTimer = useRef();
   useEffect(() => setSelected([]), [view]);
-  const notify = (message) => {
+  const notify = (message, duration = 2200) => {
     setToast(message);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 2200);
+    toastTimer.current = setTimeout(() => setToast(""), duration);
   };
   useEffect(() => {
     let alive = true;
@@ -308,7 +320,7 @@ export default function App() {
     try {
       await saveWorkspace(data);
       setSaveState("saved");
-      notify("Changes saved.");
+      notify("Changes saved.", 1200);
       return true;
     } catch {
       setSaveState("error");
@@ -638,7 +650,7 @@ export default function App() {
                     </div>
                     {attention.length ? (
                       attention.slice(0, 4).map((c) => (
-                        <div key={c.id}>
+                        <div className="attention-card" key={c.id}>
                           {contentRow(c)}
                           <p className="attention-note">
                             {c.releaseDate < today ? "Overdue · " : ""}
@@ -862,7 +874,22 @@ export default function App() {
                   <div className="mb-5">{period}</div>
                 )}
                 {calendar ? (
-                  <div className="calendar-grid">
+                  <div
+                    className="calendar-grid"
+                    onDragOver={(e) => {
+                      if (!dragging) return;
+                      e.preventDefault();
+                      setDragging((current) =>
+                        current
+                          ? {
+                              ...current,
+                              x: e.clientX - current.offsetX,
+                              y: e.clientY - current.offsetY,
+                            }
+                          : null,
+                      );
+                    }}
+                  >
                     {Array.from({ length: 7 }, (_, n) => {
                       const d = addDays(week, n);
                       return (
@@ -879,6 +906,7 @@ export default function App() {
                               e.dataTransfer.getData("text/content-id"),
                               d,
                             );
+                            setDragging(null);
                           }}
                         >
                           <div className="day-heading">
@@ -909,20 +937,25 @@ export default function App() {
                                   e.dataTransfer.effectAllowed = "move";
                                   const rect =
                                     e.currentTarget.getBoundingClientRect();
-                                  e.dataTransfer.setDragImage(
-                                    e.currentTarget,
-                                    e.clientX - rect.left,
-                                    e.clientY - rect.top,
-                                  );
+                                  const blank =
+                                    document.createElement("canvas");
+                                  blank.width = 1;
+                                  blank.height = 1;
+                                  e.dataTransfer.setDragImage(blank, 0, 0);
+                                  setDragging({
+                                    content: c,
+                                    width: rect.width,
+                                    offsetX: e.clientX - rect.left,
+                                    offsetY: e.clientY - rect.top,
+                                    x: rect.left,
+                                    y: rect.top,
+                                  });
                                 }}
-                                className="calendar-item"
+                                onDragEnd={() => setDragging(null)}
+                                className={`calendar-item ${dragging?.content.id === c.id ? "dragging-source" : ""}`}
                                 onClick={() => openContent(c)}
                               >
-                                <Cover content={c} index={0} />
-                                <span className="id-chip video">{c.code}</span>
-                                <b>{c.title}</b>
-                                <small>{c.releaseTime} WIB</small>
-                                <Status value={c.status} />
+                                <CalendarCardBody content={c} />
                               </button>
                             ))}
                         </section>
@@ -1071,7 +1104,7 @@ export default function App() {
                   await saveWorkspace(next);
                   setData(next);
                   setModal(null);
-                  notify("Idea saved.");
+                  notify("Idea saved.", 1200);
                 } catch {
                   setSaveState("error");
                   notify("Idea could not be saved. Please try again.");
@@ -1573,6 +1606,21 @@ export default function App() {
             </div>
           </Modal>
         )}
+        {dragging &&
+          createPortal(
+            <div
+              className="calendar-drag-preview calendar-item"
+              style={{
+                left: dragging.x,
+                top: dragging.y,
+                width: dragging.width,
+              }}
+              aria-hidden="true"
+            >
+              <CalendarCardBody content={dragging.content} />
+            </div>,
+            document.body,
+          )}
         {toast &&
           createPortal(
             <div className="toast" role="status">

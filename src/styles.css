@@ -3256,3 +3256,68 @@ input[type="checkbox"]:focus-visible {
     gap: 5px;
   }
 }
+.search input:focus,
+.search input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.wordmark span {
+  margin-top: 6px;
+}
+.sidebar nav {
+  margin-top: 10px;
+}
+.content-actions {
+  align-self: center;
+}
+.calendar-item.dragging-source {
+  opacity: 0.35;
+}
+.calendar-drag-preview {
+  position: fixed;
+  z-index: 200;
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  background: #fff;
+  border: 1px solid #986ac1;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px #3b2d482b;
+  opacity: 0.97;
+  pointer-events: none;
+}
+.calendar-drag-preview .cover {
+  width: 100%;
+  height: 70px;
+}
+.dashboard-grid .compact-row {
+  margin-top: 9px;
+  padding: 12px 14px;
+  border: 1px solid #e7ded3;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.dashboard-grid .compact-row button.block {
+  margin: 8px 0 4px;
+}
+.attention-card {
+  margin-top: 9px;
+  padding: 12px 14px;
+  border: 1px solid #e7ded3;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.attention-card .compact-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.attention-card .attention-note {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #eee6dd;
+}

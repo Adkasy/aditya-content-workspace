@@ -80,7 +80,7 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   await page.evaluate(() => {
     const original = DataTransfer.prototype.setDragImage;
     DataTransfer.prototype.setDragImage = function (element, x, y) {
-      window.dragImageClass = element.className;
+      window.dragImageTag = element.tagName;
       return original.call(this, element, x, y);
     };
   });
@@ -97,10 +97,39 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await page.getByLabel("Calendar year").selectOption("2026");
   await page.getByLabel("Choose week").selectOption("2026-11-09");
+  await page.locator(".calendar-item").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    window.testDragData = new DataTransfer();
+    element.dispatchEvent(
+      new DragEvent("dragstart", {
+        bubbles: true,
+        dataTransfer: window.testDragData,
+        clientX: rect.left + 20,
+        clientY: rect.top + 20,
+      }),
+    );
+  });
+  await page.locator(".calendar-grid").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    element.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: window.testDragData,
+        clientX: rect.left + 400,
+        clientY: rect.top + 80,
+      }),
+    );
+  });
+  await expect(page.locator(".calendar-drag-preview")).toBeVisible();
+  await expect(page.locator(".calendar-drag-preview .cover")).toBeVisible();
+  await page.screenshot({ path: "test-results/calendar-drag-preview.png" });
+  await page.locator(".calendar-item.dragging-source").evaluate((element) => {
+    element.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
+  });
+  await expect(page.locator(".calendar-drag-preview")).toHaveCount(0);
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
-  expect(await page.evaluate(() => window.dragImageClass)).toContain(
-    "calendar-item",
-  );
+  expect(await page.evaluate(() => window.dragImageTag)).toBe("CANVAS");
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -190,6 +219,11 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.screenshot({ path: "test-results/settings-avatar.png" });
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page.locator(".search input").click();
+  await expect(page.locator(".search input")).toHaveCSS(
+    "outline-style",
+    "none",
+  );
   const filter = page.locator(".status-filters");
   const width = (await filter.boundingBox()).width;
   await filter.locator("summary").click();
@@ -231,12 +265,26 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await expect(page.locator("dialog")).toHaveCount(0);
   await expect(page.locator(".toast")).toBeVisible();
   expect((await page.locator(".toast").boundingBox()).y).toBeLessThan(100);
+  const card = await page.locator(".content-row").boundingBox();
+  const actions = await page.locator(".content-actions").boundingBox();
+  expect(
+    Math.abs(card.y + card.height / 2 - actions.y - actions.height / 2),
+  ).toBeLessThan(4);
   await page.screenshot({ path: "test-results/content-list.png" });
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await page.getByLabel("Calendar year").selectOption("2026");
   await page.getByLabel("Choose week").selectOption("2026-11-09");
   await page.screenshot({ path: "test-results/calendar.png" });
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await expect(page.locator(".attention-card")).toHaveCount(1);
+  await expect(page.locator(".attention-card")).toHaveCSS(
+    "border-top-style",
+    "solid",
+  );
+  await expect(page.locator(".dashboard-grid .compact-row").last()).toHaveCSS(
+    "border-top-style",
+    "solid",
+  );
   await page.screenshot({
     path: "test-results/dashboard-content.png",
     fullPage: true,
