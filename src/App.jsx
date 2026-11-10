@@ -1,6 +1,5 @@
 import StatusFilter from "./components/StatusFilter.jsx";
 import { createPortal } from "react-dom";
-import { contentDragPreview } from "./lib/dragPreview.js";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {
   LayoutDashboard,
@@ -129,7 +128,7 @@ export default function App() {
   const notify = (message) => {
     setToast(message);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 3500);
+    toastTimer.current = setTimeout(() => setToast(""), 2200);
   };
   useEffect(() => {
     let alive = true;
@@ -908,10 +907,12 @@ export default function App() {
                                     c.id,
                                   );
                                   e.dataTransfer.effectAllowed = "move";
+                                  const rect =
+                                    e.currentTarget.getBoundingClientRect();
                                   e.dataTransfer.setDragImage(
-                                    contentDragPreview(e.currentTarget, c),
-                                    70,
-                                    35,
+                                    e.currentTarget,
+                                    e.clientX - rect.left,
+                                    e.clientY - rect.top,
                                   );
                                 }}
                                 className="calendar-item"
@@ -965,6 +966,10 @@ export default function App() {
                             <span className="format-chip">
                               {c.format || "Video"} · TikTok
                             </span>
+                            <span className="status-inline">
+                              <span className="divider">|</span>
+                              <Status value={c.status} />
+                            </span>
                           </div>
                           <button
                             className="text-left"
@@ -982,10 +987,6 @@ export default function App() {
                           </p>
                         </div>
                         <div className="content-actions">
-                          <div className="status-end">
-                            <span className="divider">|</span>
-                            <Status value={c.status} />
-                          </div>
                           <button
                             className="btn"
                             onClick={() =>
@@ -1003,13 +1004,6 @@ export default function App() {
                           >
                             <ImageIcon size={15} />
                             Upload materials
-                          </button>
-                          <button
-                            className="icon-btn"
-                            aria-label={`Edit ${c.title}`}
-                            onClick={() => openContent(c)}
-                          >
-                            <ArrowUpRight size={20} />
                           </button>
                         </div>
                       </article>

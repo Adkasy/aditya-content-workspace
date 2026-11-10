@@ -14,8 +14,8 @@ import {
 } from "../src/lib/model.js";
 test("IDs do not collide after rows are removed", () =>
   assert.equal(
-    nextCode([{ code: "VID-002" }, { code: "VID-008" }], "VID"),
-    "VID-009",
+    nextCode([{ code: "CONTENT-002" }, { code: "CONTENT-008" }], "CONTENT"),
+    "CONTENT-009",
   ));
 test("summary skips empty inputs and preserves user wording", () =>
   assert.equal(
@@ -76,6 +76,7 @@ test("seed topics have no invented scripts or production status", () => {
   assert.equal(d.ideas.length, 4);
   assert.equal(d.contents.length, 0);
   const c = newContent(d.ideas[0], []);
+  assert.equal(c.code, "CONTENT-001");
   assert.equal(c.scriptFinal, false);
   assert.equal(c.publishedAt, "");
   assert.equal(c.status, "Planned");
@@ -100,4 +101,13 @@ test("legacy Indonesian statuses migrate without changing user content", () => {
   assert.equal(migrated.contents[0].status, "Ready");
   assert.equal(migrated.contents[0].title, "Cerita pribadi saya");
   assert.equal(d.contents[0].status, "Siap Tayang");
+});
+test("legacy video IDs migrate without changing content references", () => {
+  const d = seed();
+  d.contents = [newContent(d.ideas[0], [])];
+  d.contents[0].code = "VID-007";
+  const migrated = validateBackup(d);
+  assert.equal(migrated.contents[0].code, "CONTENT-007");
+  assert.equal(migrated.contents[0].ideaId, d.ideas[0].id);
+  assert.equal(newContent(d.ideas[0], migrated.contents).code, "CONTENT-008");
 });

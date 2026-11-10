@@ -20,8 +20,8 @@ npm run preview
 ## What works
 
 - Idea Bank: create/open in modal, ID/title search, editable angle/concept/reference, auto-composed **Idea Summary**, copy to clipboard.
-- Content Plan: separate idea/content IDs, multiple videos per idea, status colors, date and time in WIB, search and filters, weekly calendar.
-- Script modal: rich text with internal scrolling, autosave, draft/final toggle, manual version snapshots (3 retained), Restore with a backup of the current version.
+- Content Plan: separate IDEA- and CONTENT- IDs, multiple posts per idea, status colors, date and time in WIB, search and filters, weekly calendar.
+- Script modal: rich text with internal scrolling, autosave, draft/final toggle, and Markdown-aware paste for plain-text AI output. Rich HTML paste and rich HTML copy retain formatting in compatible editors.
 - Upload materials: thumbnail upload, cover preview, downloadable WebP, publication title and caption, individual copy buttons.
 - Footage/final video: manual http(s) links, no Drive integration or automated upload.
 - Dashboard: live counts, four-week production/publication chart, status pipeline, missing-material reminders, upcoming releases.
@@ -72,6 +72,6 @@ All modals include Save & close. Outside click, Escape and X save existing recor
 
 Status checkboxes combine with OR within the status group, and AND with search/schedule filters. Workspace names are capped at 24 characters. Layout uses full available width, stable scrollbar space, and mobile agenda view. The app remains local-only; no Supabase or Vercel connection is implied.
 
-The dashboard uses a lightweight CSS storyboard illustration. Four avatar options use `public/avatars.png`, created with the built-in image generation tool using a 2×2 soft 3D creator avatar contact-sheet prompt. The earlier generated `public/creator-hero.png` remains in the repository but is not displayed.
+The dashboard uses a lightweight CSS storyboard illustration. Six avatar options use `public/avatars-v2.png` in a 3×2 contact sheet. The earlier generated `public/creator-hero.png` remains in the repository but is not displayed.
 
 Ideas and posts support single and bulk deletion. Deleting an idea also removes its linked posts after the confirmation dialog lists the impact. Content Plan can change the source idea while retaining the internal title. Status bars display the share of all posts in each status (count and percentage), not a target progress measure. Upload previews preserve the uploaded image aspect ratio in the materials modal; compact list covers remain cropped.

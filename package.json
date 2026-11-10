@@ -12,6 +12,8 @@
     "format": "prettier --write src tests e2e *.js *.json *.html README.md"
   },
   "dependencies": {
+    "@tiptap/core": "^3.33.0",
+    "@tiptap/markdown": "^3.33.0",
     "@tiptap/pm": "^3.0.0",
     "@tiptap/react": "^3.0.0",
     "@tiptap/starter-kit": "^3.0.0",

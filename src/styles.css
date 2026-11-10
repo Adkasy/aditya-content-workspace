@@ -2674,9 +2674,6 @@ h1 {
 .metric.highlight {
   background: #ffd065;
 }
-.metric:nth-child(3) {
-  border-top: 3px solid #f0b15c;
-}
 .hero {
   border-color: #e8c992;
 }
@@ -3202,4 +3199,60 @@ input[type="checkbox"]:focus-visible {
 .toast {
   top: 24px;
   bottom: auto;
+}
+.wordmark span {
+  margin-top: 3px;
+}
+.sidebar nav {
+  margin-top: 8px;
+}
+.content-info {
+  padding-right: 0;
+}
+.status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.status-inline .divider {
+  color: #cbbfb1;
+  font-size: 15px;
+}
+.content-info h2 {
+  margin: 8px 0 6px;
+}
+.metric:nth-child(3) {
+  border-top-width: 1px;
+}
+.hero {
+  height: 224px;
+  padding: 22px 28px;
+}
+.hero h2 {
+  margin: 9px 0 7px;
+}
+.hero .week-picker {
+  margin: 9px 0 0;
+}
+.hero .text-link {
+  margin-top: 11px;
+}
+.section-title {
+  margin-bottom: 8px;
+}
+.legend {
+  margin-top: 3px;
+}
+.pipeline-help {
+  margin-top: 2px;
+}
+@media (max-width: 560px) {
+  .hero {
+    height: 224px;
+    padding: 20px;
+  }
+  .status-inline {
+    gap: 5px;
+  }
 }

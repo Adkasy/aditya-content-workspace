@@ -25,9 +25,7 @@ test("idea modal closes after saving; whole card opens; outside click persists",
     page.getByRole("textbox", { name: "Angle", exact: true }),
   ).toHaveValue("Saved angle");
 });
-test("content navigation, script scrolling and three-version history", async ({
-  page,
-}) => {
+test("content navigation and script scrolling", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page
@@ -43,14 +41,7 @@ test("content navigation, script scrolling and three-version history", async ({
       .locator(".editor-scroll")
       .evaluate((e) => e.scrollHeight > e.clientHeight),
   ).toBe(true);
-  for (let i = 0; i < 4; i++)
-    await page
-      .getByRole("button", { name: "Save version", exact: true })
-      .click();
-  await page.getByRole("button", { name: "History (3)" }).click();
-  await expect(
-    page.getByRole("button", { name: "Restore", exact: true }),
-  ).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to content details" }).click();
   await expect(page.getByLabel("TikTok format")).toBeVisible();
   await page.getByLabel("TikTok format").selectOption("Carousel");
@@ -86,6 +77,13 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   page,
 }) => {
   await page.goto("/");
+  await page.evaluate(() => {
+    const original = DataTransfer.prototype.setDragImage;
+    DataTransfer.prototype.setDragImage = function (element, x, y) {
+      window.dragImageClass = element.className;
+      return original.call(this, element, x, y);
+    };
+  });
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page
     .getByRole("button", { name: "Plan content", exact: true })
@@ -100,6 +98,9 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   await page.getByLabel("Calendar year").selectOption("2026");
   await page.getByLabel("Choose week").selectOption("2026-11-09");
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
+  expect(await page.evaluate(() => window.dragImageClass)).toContain(
+    "calendar-item",
+  );
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -168,27 +169,11 @@ test("status menu closes outside and on Escape, while selections stay checked", 
   await page.keyboard.press("Escape");
   await expect(page.locator(".status-filters")).not.toHaveAttribute("open", "");
 });
-test("drag card has transparent corners and pipeline explains its denominator", async ({
-  page,
-}) => {
+test("pipeline explains its denominator", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".pipeline-help")).toContainText(
     "Share of all 0 posts",
   );
-  const alpha = await page.evaluate(async () => {
-    const { contentDragPreview } = await import("/src/lib/dragPreview.js");
-    const canvas = contentDragPreview(document.createElement("div"), {
-      title: "Test content",
-      code: "VID-001",
-      releaseTime: "19:00",
-      status: "Planned",
-    });
-    return [
-      canvas.getContext("2d").getImageData(0, 0, 1, 1).data[3],
-      canvas.getContext("2d").getImageData(100, 100, 1, 1).data[3],
-    ];
-  });
-  expect(alpha).toEqual([0, 255]);
 });
 test("avatar backgrounds, filter width, and selection toolbar stay stable", async ({
   page,
@@ -251,13 +236,30 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.getByLabel("Calendar year").selectOption("2026");
   await page.getByLabel("Choose week").selectOption("2026-11-09");
   await page.screenshot({ path: "test-results/calendar.png" });
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.screenshot({
+    path: "test-results/dashboard-content.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/content-list-mobile.png",
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
   const before = await page.locator(".selection-bar").boundingBox();
   await page.getByLabel("Select all ideas").check();
   const after = await page.locator(".selection-bar").boundingBox();
   expect(after.height).toBe(before.height);
 });
-test("source idea can change, script toggle explains action, and version notice is visible inside modal", async ({
+test("source idea can change and script toggle explains action", async ({
   page,
 }) => {
   await page.goto("/");
@@ -273,14 +275,63 @@ test("source idea can change, script toggle explains action, and version notice 
   await expect(page.getByLabel("Internal title")).toHaveValue("Michelin Guide");
   await page.getByRole("button", { name: "Open script" }).click();
   await page.locator(".tiptap").fill("A short script");
-  await page.getByRole("button", { name: "Save version" }).click();
-  await expect(page.locator("dialog .toast")).toContainText(
-    "Script version saved.",
+  await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(
+    0,
   );
   await page.getByRole("switch", { name: "Mark as final" }).click();
   await expect(
     page.getByRole("switch", { name: "Mark as draft" }),
   ).toBeVisible();
+});
+test("pasting Markdown and rich HTML keeps script formatting", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page.getByRole("button", { name: "Open script" }).click();
+  await page.locator(".tiptap").evaluate((element) => {
+    const data = new DataTransfer();
+    data.setData(
+      "text/plain",
+      "## Hook\n\n**Bold idea** and *italic angle*\n\n- First point",
+    );
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(page.locator(".tiptap h2")).toHaveText("Hook");
+  await expect(page.locator(".tiptap strong")).toHaveText("Bold idea");
+  await expect(page.locator(".tiptap em")).toHaveText("italic angle");
+  await expect(page.locator(".tiptap li")).toHaveText("First point");
+  await page.locator(".tiptap").evaluate((element) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Rich from AI");
+    data.setData("text/html", "<p><strong>Rich from AI</strong></p>");
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(page.locator(".tiptap strong")).toHaveCount(2);
+  await page.getByRole("button", { name: "Copy script" }).click();
+  const copiedHtml = await page.evaluate(async () => {
+    const items = await navigator.clipboard.read();
+    return (await items[0].getType("text/html")).text();
+  });
+  expect(copiedHtml).toContain("<strong>Bold idea</strong>");
 });
 test("bulk deletion confirms linked plans and removes them", async ({
   page,

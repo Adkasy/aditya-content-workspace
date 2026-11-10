@@ -63,7 +63,7 @@ export function readiness(content) {
 export function newContent(idea, items) {
   return {
     id: uuid(),
-    code: nextCode(items, "VID"),
+    code: nextCode(items, "CONTENT"),
     ideaId: idea.id,
     title: idea.title,
     format: "Video",
@@ -223,7 +223,7 @@ export function validateBackup(value) {
         "footageUrl",
         "finalUrl",
       ].every((k) => typeof c[k] === "string") ||
-      !/^VID-\d+$/.test(c.code) ||
+      !/^CONTENT-\d+$/.test(c.code) ||
       !value.ideas.some((i) => i.id === c.ideaId) ||
       !STATUSES.includes(c.status) ||
       !docValid(c.script) ||
@@ -256,6 +256,7 @@ export function migrateWorkspace(value) {
     ...value,
     contents: value.contents.map((c) => ({
       ...c,
+      code: c.code?.replace(/^VID-(\d+)$/, "CONTENT-$1"),
       status: statusMap[c.status] || c.status,
     })),
   };

@@ -1,4 +1,7 @@
 import { useEditor, EditorContent } from "@tiptap/react";
+import { Extension } from "@tiptap/core";
+import { Markdown } from "@tiptap/markdown";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -9,15 +12,34 @@ import {
   Undo2,
   Redo2,
   Copy,
-  History,
   Check,
 } from "lucide-react";
-import { useState } from "react";
 import { docText } from "../lib/model.js";
+const markdownSyntax =
+  /(^|\s)(\*\*[^*\n]+\*\*|\*[^*\n]+\*|_[^_\n]+_)(?=\s|[.,!?;:]|$)|^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```)|\[[^\]]+\]\([^)]+\)/m;
+const richHtml = /<(strong|b|em|i|h[1-6]|ul|ol|li|blockquote|pre|code)\b/i;
+const PasteMarkdown = Extension.create({
+  name: "pasteMarkdown",
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [
+      new Plugin({
+        props: {
+          handlePaste(_view, event) {
+            const text = event.clipboardData?.getData("text/plain") || "";
+            const html = event.clipboardData?.getData("text/html") || "";
+            if (!markdownSyntax.test(text) || richHtml.test(html)) return false;
+            editor.commands.insertContent(editor.markdown.parse(text));
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
 export default function ScriptEditor({ content, onChange, copy, notify }) {
-  const [history, setHistory] = useState(false);
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, Markdown, PasteMarkdown],
     content: content.script,
     editorProps: {
       attributes: { "aria-label": "Script editor", class: "script-editor" },
@@ -55,14 +77,19 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
     ["Undo", Undo2, "", () => editor.chain().focus().undo().run()],
     ["Redo", Redo2, "", () => editor.chain().focus().redo().run()],
   ];
-  function snapshot() {
-    onChange({
-      versions: [
-        { at: new Date().toISOString(), doc: editor.getJSON() },
-        ...(content.versions || []).slice(0, 3),
-      ].slice(0, 3),
-    });
-    notify("Script version saved.");
+  async function copyScript() {
+    try {
+      if (!navigator.clipboard.write || !window.ClipboardItem) throw Error();
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([editor.getHTML()], { type: "text/html" }),
+          "text/plain": new Blob([editor.getText()], { type: "text/plain" }),
+        }),
+      ]);
+      notify("Script copied with formatting.");
+    } catch {
+      copy(editor.getText());
+    }
   }
   return (
     <>
@@ -99,13 +126,9 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
-        <button className="btn" onClick={() => copy(editor.getText())}>
+        <button className="btn" onClick={copyScript}>
           <Copy size={15} />
           Copy script
-        </button>
-        <button className="btn" onClick={() => setHistory(!history)}>
-          <History size={15} />
-          History ({Math.min(content.versions?.length || 0, 3)})
         </button>
         <button
           role="switch"
@@ -117,41 +140,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
           <Check size={16} />
           {content.scriptFinal ? "Mark as draft" : "Mark as final"}
         </button>
-        <button className="btn save-version ml-auto" onClick={snapshot}>
-          Save version
-        </button>
       </div>
-      {history && (
-        <section className="mt-5 space-y-2">
-          <p className="text-sm text-stone-500">
-            Last three versions. The current version is saved before restoring.
-          </p>
-          {!content.versions?.length && <p>No saved versions yet.</p>}
-          {content.versions?.slice(0, 3).map((v, n) => (
-            <div key={`${v.at}-${n}`} className="history-row">
-              <span>{new Date(v.at).toLocaleString("en-GB")}</span>
-              <button
-                className="btn"
-                onClick={() => {
-                  const current = {
-                    at: new Date().toISOString(),
-                    doc: editor.getJSON(),
-                  };
-                  editor.commands.setContent(v.doc, { emitUpdate: false });
-                  onChange({
-                    script: v.doc,
-                    scriptFinal: false,
-                    versions: [current, ...content.versions].slice(0, 3),
-                  });
-                  notify("Version restored as draft.");
-                }}
-              >
-                Restore
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
     </>
   );
 }
