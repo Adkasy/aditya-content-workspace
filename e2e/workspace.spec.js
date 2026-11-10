@@ -58,6 +58,7 @@ test("content navigation, script scrolling and three-version history", async ({
     page.getByLabel("Production status").locator("option"),
   ).toContainText(["Planned", "Scripting", "Review", "Ready", "Published"]);
   await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await expect(page.getByText("Carousel · TikTok")).toBeVisible();
@@ -242,6 +243,7 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   expect(await page.evaluate(() => window.pickerCalls)).toBe(1);
   await page.getByLabel("Scheduled date (WIB)").fill("2026-11-11");
   await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
   await expect(page.locator(".toast")).toBeVisible();
   expect((await page.locator(".toast").boundingBox()).y).toBeLessThan(100);
   await page.screenshot({ path: "test-results/content-list.png" });
