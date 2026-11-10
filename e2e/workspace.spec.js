@@ -128,4 +128,13 @@ test("capture dashboard and mobile script for visual review", async ({
   await page.screenshot({ path: "test-results/dashboard.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
+  await page.setViewportSize({width:1440,height:1000});
+  await page.getByRole('button',{name:'Content Plan',exact:true}).click();
+  await page.getByRole('button',{name:'Rencanakan konten',exact:true}).first().click();
+  await page.getByRole('button',{name:'IDEA-001 Michelin Guide'}).click();
+  await expect(page.locator('.planning-help')).toBeVisible();
+  const help=await page.locator('.planning-help').boundingBox();
+  const footage=await page.getByLabel('Link folder footage',{exact:true}).boundingBox();
+  expect(footage.y-(help.y+help.height)).toBeGreaterThan(20);
+  await page.screenshot({path:'test-results/content-modal.png'});
 });

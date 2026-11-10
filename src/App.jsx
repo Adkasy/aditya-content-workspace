@@ -92,6 +92,7 @@ function Cover({ content, index = 0, large = false }) {
   const Icon = icons[index % 4];
   return content?.thumbnail ? (
     <img
+      draggable={false}
       className={`cover ${large ? "large" : ""}`}
       src={content.thumbnail}
       alt={`Thumbnail ${content.title}`}
@@ -447,7 +448,18 @@ export default function App() {
                     </button>
                   </div>
                   <div className="hero-art" aria-hidden="true">
-                    <img src="/creator-hero.png" alt="" />
+                    <div className="story-sun" />
+                    <div className="story-orbit" />
+                    <div className="story-sheet">
+                      <span>STORYBOARD</span>
+                      <i />
+                      <i />
+                      <div className="story-play">▷</div>
+                      <div className="story-lines">
+                        <i />
+                        <i />
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <div className="metrics">
@@ -827,6 +839,14 @@ export default function App() {
                                     c.id,
                                   );
                                   e.dataTransfer.effectAllowed = "move";
+                                  e.dataTransfer.setDragImage(
+                                    e.currentTarget,
+                                    Math.min(
+                                      70,
+                                      e.currentTarget.offsetWidth / 2,
+                                    ),
+                                    35,
+                                  );
                                 }}
                                 className="calendar-item"
                                 onClick={() => openContent(c)}
@@ -1189,10 +1209,9 @@ export default function App() {
                     />
                   </Field>
                 </div>
-                <p className="text-xs text-stone-500 mb-4">
-                  Untuk memindahkan tanggal di HP, gunakan Rencana tayang di
-                  atas. Status Siap Tayang / Published mengisi tanggal aktual
-                  jika kosong; sesuaikan bila berbeda. Upload dilakukan manual.
+                <p className="planning-help">
+                  Tanggal aktual otomatis terisi saat Siap Tayang / Published.
+                  Sesuaikan bila perlu. Upload tetap manual.
                 </p>
                 <UrlField
                   label={
@@ -1242,7 +1261,7 @@ export default function App() {
                     Materi upload
                   </button>
                 </div>
-                <p className="text-xs text-stone-500 mt-4">Sumber ide</p>
+                <p className="source-idea-label">Sumber ide</p>
                 <Chip
                   code={data.ideas.find((i) => i.id === current.ideaId)?.code}
                   onClick={() => setModal({ type: "idea", id: current.ideaId })}

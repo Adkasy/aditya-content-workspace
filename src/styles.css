@@ -41,12 +41,6 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid #7957b7;
 }
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
 h1 {
   font-size: clamp(28px, 3vw, 39px);
   letter-spacing: -1.6px;
@@ -1962,5 +1956,632 @@ body {
   }
   .sidebar nav {
     justify-content: space-between;
+  }
+}
+/* Compact studio: restrained scale and consistent interaction feedback. */
+:root {
+  font-size: 14px;
+}
+.sidebar {
+  width: 208px;
+  padding: 26px 20px 20px;
+}
+.main {
+  margin-left: 208px;
+}
+.wordmark {
+  font-size: 27px;
+}
+.nav-label {
+  margin-top: 36px;
+}
+.sidebar nav button {
+  padding: 11px 10px;
+}
+.sidebar-note {
+  padding: 18px 16px;
+}
+.sidebar-note strong {
+  font-size: 21px;
+}
+.topbar {
+  height: 56px;
+  padding: 0 28px;
+}
+.page {
+  max-width: 1440px;
+  padding: 24px 28px 18px;
+}
+.page-heading {
+  min-height: 0;
+  margin-bottom: 20px;
+  gap: 16px;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+.subheading {
+  font-size: 12px;
+  margin-top: 7px;
+}
+.page-heading .eyebrow {
+  font-size: 9px;
+  margin-bottom: 7px;
+}
+.hero {
+  min-height: 0;
+  height: 212px;
+  padding: 24px 28px;
+  background: #eeeddd;
+  gap: 20px;
+}
+.hero h2 {
+  font-size: 27px;
+  margin: 12px 0 8px;
+}
+.hero-copy {
+  max-width: 72%;
+}
+.hero .week-picker {
+  margin: 10px 0;
+}
+.hero .text-link {
+  margin-top: 10px;
+}
+.hero-art {
+  width: 210px;
+  min-width: 140px;
+  height: 180px;
+  min-height: 0;
+  max-height: none;
+  align-self: center;
+  overflow: visible;
+  position: relative;
+  pointer-events: none;
+}
+.story-sun {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  right: -8px;
+  top: 0;
+  border-radius: 50%;
+  background: #ffd64c;
+}
+.story-orbit {
+  position: absolute;
+  width: 176px;
+  height: 106px;
+  right: 0;
+  top: 65px;
+  border: 1px solid #9574ba;
+  border-radius: 50%;
+  transform: rotate(-28deg);
+}
+.story-sheet {
+  position: absolute;
+  width: 112px;
+  height: 150px;
+  right: 20px;
+  top: 18px;
+  background: #fffef9;
+  border: 1px solid #484139;
+  border-radius: 10px;
+  box-shadow: 6px 7px 0 #ac92d1;
+  transform: rotate(-12deg);
+  padding: 16px 13px;
+  transition: transform 0.25s;
+}
+.hero:hover .story-sheet {
+  transform: rotate(-8deg) translateY(-3px);
+}
+.story-sheet > span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 1.3px;
+  color: #9478b3;
+  margin-bottom: 11px;
+}
+.story-sheet i {
+  height: 4px;
+  border-radius: 4px;
+  background: #dedbd1;
+  display: block;
+  margin-bottom: 6px;
+}
+.story-sheet > i:nth-of-type(2) {
+  width: 65%;
+}
+.story-play {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  background: #8a64bd;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 26px;
+  margin: 12px auto 8px;
+}
+.story-lines {
+  display: flex;
+  gap: 5px;
+}
+.story-lines i {
+  width: 50%;
+}
+.metrics {
+  gap: 12px;
+  margin: 16px 0;
+}
+.metric {
+  padding: 14px 17px;
+  border-radius: 13px;
+}
+.metric strong {
+  font-size: 30px;
+  line-height: 1.5;
+}
+.metric > div {
+  min-height: 24px;
+  font-size: 11px;
+}
+.metric:nth-child(n + 2) {
+  background: #fffefb;
+}
+.metric small {
+  font-size: 10px;
+}
+.dashboard-grid {
+  gap: 16px;
+  grid-template-columns: 1.15fr 1fr;
+}
+.panel {
+  padding: 18px 20px;
+}
+.panel:nth-child(2) {
+  background: #fffefb;
+}
+.section-title h2 {
+  font-size: 16px;
+}
+.legend {
+  margin-top: 14px;
+}
+.chart {
+  height: 145px;
+  margin-top: 10px;
+}
+.pipeline-row {
+  min-height: 19px;
+  font-size: 10px;
+}
+.empty {
+  padding: 22px 10px;
+}
+.compact-row {
+  padding: 12px 0;
+}
+.page-footer {
+  margin-top: 22px;
+  padding-top: 14px;
+}
+.content-row {
+  padding: 12px 14px;
+  gap: 16px;
+}
+.content-row .cover {
+  width: 80px;
+  height: 88px;
+}
+.content-info h2 {
+  font-size: 16px;
+  margin: 8px 0 6px;
+}
+.idea-grid {
+  gap: 16px;
+}
+.idea-cover-button .cover.large {
+  height: 150px;
+}
+.idea-card h2 {
+  font-size: 17px;
+}
+.btn {
+  padding: 8px 12px;
+  min-height: 36px;
+  font-size: 12px;
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.btn:hover:not(:disabled) {
+  background: #eee5f7;
+  border-color: #bc9bd9;
+  color: #624185;
+  transform: none;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #65428d;
+  border-color: #65428d;
+  color: #fff;
+}
+.icon-btn {
+  min-width: 34px;
+  min-height: 34px;
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    color 0.16s;
+}
+.icon-btn:hover {
+  background: #eee3f8;
+  color: #73509a;
+  border-color: #c3a7db;
+}
+.close-button:hover {
+  background: #b66068;
+  color: #fff;
+  border-color: #b66068;
+}
+.text-link,
+.id-chip,
+.picker-row,
+.toolbar button,
+.segmented button,
+.sidebar nav button {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+.text-link:hover {
+  color: #7953a2;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.id-chip.idea:hover {
+  background: #ddc9f3;
+}
+.id-chip.video:hover {
+  background: #ffdbbd;
+}
+.picker-row:hover {
+  background: #f2eaf9;
+  border-color: #c5aadf;
+}
+.segmented button:hover {
+  background: #e2d3f1;
+  color: #65428d;
+}
+.sidebar nav button:hover {
+  background: #eee4f8;
+  color: #6a4490;
+}
+.calendar-item:hover {
+  background: #eee1fa;
+  box-shadow: 0 3px 10px #67458a12;
+}
+.calendar-item .cover {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.calendar-item {
+  user-select: none;
+}
+.modal.wide {
+  width: min(840px, calc(100vw - 40px));
+}
+.modal-head {
+  padding: 18px 24px;
+}
+.modal-head h2 {
+  font-size: 19px;
+}
+.modal-body {
+  padding: 24px;
+}
+.modal-footer {
+  padding: 14px 24px;
+}
+.modal-columns {
+  gap: 28px;
+}
+.field {
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.field input,
+.field select {
+  min-height: 40px;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.field textarea {
+  font-size: 13px;
+}
+.planning-help {
+  font-size: 11px;
+  color: #817b70;
+  line-height: 1.65;
+  margin: 0 0 22px;
+  padding: 12px 14px;
+  background: #f2eee5;
+  border-radius: 9px;
+}
+.source-idea-label {
+  font-size: 11px;
+  color: #817b70;
+  margin: 22px 0 9px;
+}
+.modal-columns .cover.large {
+  height: 155px;
+}
+.check-row {
+  margin: 10px 0;
+}
+.modal-body .space-y-2 > button + button {
+  margin-top: 10px;
+}
+.week-picker select {
+  font-size: 11px;
+  padding: 7px 8px;
+}
+.week-picker .btn {
+  font-size: 10px;
+  min-height: 32px;
+}
+.sidebar-note button:hover,
+.profile:hover,
+.local-status:hover {
+  color: #7953a2;
+}
+.final-toggle.green:hover {
+  background: #cee8c9;
+  color: #356735;
+}
+.final-toggle.purple:hover {
+  background: #dfcdf1;
+  color: #69488a;
+}
+@media (min-width: 1600px) {
+  .hero {
+    height: 220px;
+    min-height: 0;
+  }
+  .hero-art {
+    width: 230px;
+    height: 180px;
+  }
+  .hero h2 {
+    font-size: 29px;
+  }
+  .metrics {
+    gap: 14px;
+  }
+  .dashboard-grid {
+    gap: 18px;
+  }
+  .idea-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 1050px) {
+  .sidebar {
+    width: 185px;
+    padding: 24px 15px;
+  }
+  .main {
+    margin-left: 185px;
+  }
+  .page {
+    padding: 22px;
+  }
+  .hero {
+    padding: 22px;
+    height: 225px;
+  }
+  .hero-art {
+    width: 150px;
+  }
+  .hero-copy {
+    max-width: 72%;
+  }
+  .modal-columns {
+    gap: 24px;
+  }
+}
+@media (max-width: 800px) {
+  .sidebar {
+    width: 100%;
+    padding: 18px 20px;
+    position: relative;
+  }
+  .main {
+    margin-left: 0;
+  }
+  .sidebar nav {
+    margin-top: 16px;
+  }
+  .topbar {
+    height: 42px;
+    padding: 0 20px;
+  }
+  .page {
+    padding: 22px 20px;
+  }
+  .wordmark {
+    font-size: 25px;
+  }
+  .page-heading > .btn {
+    margin-top: 12px;
+  }
+  .hero {
+    height: 215px;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .modal-columns {
+    gap: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .page {
+    padding: 20px 16px;
+  }
+  .page-heading {
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 25px;
+  }
+  .hero {
+    display: flex;
+    height: 210px;
+    padding: 18px;
+    gap: 0;
+    overflow: hidden;
+  }
+  .hero-copy {
+    max-width: 78%;
+    width: 78%;
+    position: relative;
+    z-index: 2;
+  }
+  .hero h2 {
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.6px;
+  }
+  .hero .eyebrow {
+    font-size: 8px;
+  }
+  .hero p:not(.eyebrow) {
+    font-size: 10px;
+    max-width: 190px;
+  }
+  .hero-art {
+    position: absolute;
+    width: 135px;
+    height: 165px;
+    right: -30px;
+    bottom: 10px;
+    margin: 0;
+    min-width: 0;
+    opacity: 0.9;
+  }
+  .story-sheet {
+    width: 92px;
+    height: 128px;
+    right: 20px;
+    top: 25px;
+    padding: 13px 10px;
+  }
+  .story-sheet > span {
+    font-size: 6px;
+  }
+  .story-play {
+    width: 35px;
+    height: 35px;
+    font-size: 22px;
+    margin: 10px auto 5px;
+  }
+  .story-sun {
+    width: 120px;
+    height: 120px;
+  }
+  .story-orbit {
+    width: 140px;
+  }
+  .hero .week-picker {
+    position: relative;
+    z-index: 3;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .hero .week-picker select {
+    font-size: 9px;
+    max-width: 130px;
+    padding: 5px;
+  }
+  .hero .week-picker .btn {
+    font-size: 9px;
+    padding: 5px;
+    min-height: 26px;
+  }
+  .hero .week-picker select:nth-child(2) {
+    flex: none;
+  }
+  .hero .text-link {
+    font-size: 10px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 14px 0;
+  }
+  .metric {
+    padding: 13px 15px;
+  }
+  .metric strong {
+    font-size: 28px;
+  }
+  .metric > div {
+    font-size: 10px;
+  }
+  .metric small {
+    font-size: 9px;
+  }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .idea-grid {
+    grid-template-columns: 1fr;
+  }
+  .modal.wide {
+    width: 100vw;
+  }
+  .modal-head {
+    padding: 16px 18px;
+  }
+  .modal-body {
+    padding: 20px;
+  }
+  .modal-footer {
+    padding: 12px 18px;
+  }
+  .modal-columns {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .content-row .cover {
+    width: 66px;
+    height: 78px;
+  }
+  .content-info h2 {
+    font-size: 14px;
+  }
+  .content-info p {
+    font-size: 10px;
+  }
+  .source-idea-label {
+    margin-top: 22px;
+  }
+  .planning-help {
+    margin-bottom: 22px;
+  }
+  .calendar-item .cover {
+    width: 65px;
+    height: 80px;
+  }
+  .page-footer {
+    font-size: 8px;
   }
 }
