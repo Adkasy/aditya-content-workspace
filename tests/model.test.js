@@ -1,11 +1,93 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {nextCode,summarize,metrics,readiness,safeUrl,mondayOf,addDays,seed,newContent,validateBackup} from '../src/lib/model.js';
-test('IDs do not collide after rows are removed',()=>assert.equal(nextCode([{code:'VID-002'},{code:'VID-008'}],'VID'),'VID-009'));
-test('summary skips empty inputs and preserves user wording',()=>assert.equal(summarize({title:' Godzilla ',angle:'',concept:'Percakapan personal'}),'• Ide: Godzilla\n• Konsep: Percakapan personal'));
-test('weekly metrics count actual dates, not planned releases',()=>{const d={ideas:[{id:'a'},{id:'b'}],contents:[{ideaId:'a',status:'Siap Tayang',releaseDate:'2026-11-10',completedAt:'2026-11-09',publishedAt:''},{ideaId:'a',status:'Published',completedAt:'2026-11-08',publishedAt:'2026-11-10'}]};assert.deepEqual(metrics(d,'2026-11-09'),{idle:1,active:0,ready:1,published:1,completed:1});});
-test('readiness never marks empty script final',()=>assert.equal(readiness({scriptFinal:true,script:{type:'doc',content:[]}})[0].done,false));
-test('unsafe asset URLs are rejected',()=>{assert.equal(safeUrl('javascript:alert(1)'),null);assert.equal(safeUrl('https://drive.google.com/a'),'https://drive.google.com/a');assert.equal(safeUrl(''),'');});
-test('week and day boundaries cross months and years',()=>{assert.equal(mondayOf('2027-01-03'),'2026-12-28');assert.equal(addDays('2026-12-31',1),'2027-01-01');});
-test('seed topics have no invented scripts or production status',()=>{const d=seed();assert.equal(d.ideas.length,4);assert.equal(d.contents.length,0);const c=newContent(d.ideas[0],[]);assert.equal(c.scriptFinal,false);assert.equal(c.publishedAt,'');assert.equal(c.status,'Direncanakan');});
-test('backup roundtrips and rejects orphan references and executable links',()=>{const d=seed();d.contents=[newContent(d.ideas[0],[])];assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(d))),d);const bad=structuredClone(d);bad.contents[0].ideaId='missing';assert.throws(()=>validateBackup(bad));bad.contents[0].ideaId=d.ideas[0].id;bad.contents[0].finalUrl='javascript:alert(1)';assert.throws(()=>validateBackup(bad));});
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  nextCode,
+  summarize,
+  metrics,
+  readiness,
+  safeUrl,
+  mondayOf,
+  addDays,
+  seed,
+  newContent,
+  validateBackup,
+} from "../src/lib/model.js";
+test("IDs do not collide after rows are removed", () =>
+  assert.equal(
+    nextCode([{ code: "VID-002" }, { code: "VID-008" }], "VID"),
+    "VID-009",
+  ));
+test("summary skips empty inputs and preserves user wording", () =>
+  assert.equal(
+    summarize({
+      title: " Godzilla ",
+      angle: "",
+      concept: "Percakapan personal",
+    }),
+    "• Ide: Godzilla\n• Konsep: Percakapan personal",
+  ));
+test("weekly metrics count actual dates, not planned releases", () => {
+  const d = {
+    ideas: [{ id: "a" }, { id: "b" }],
+    contents: [
+      {
+        ideaId: "a",
+        status: "Siap Tayang",
+        releaseDate: "2026-11-10",
+        completedAt: "2026-11-09",
+        publishedAt: "",
+      },
+      {
+        ideaId: "a",
+        status: "Published",
+        completedAt: "2026-11-08",
+        publishedAt: "2026-11-10",
+      },
+    ],
+  };
+  assert.deepEqual(metrics(d, "2026-11-09"), {
+    idle: 1,
+    active: 0,
+    ready: 1,
+    published: 1,
+    completed: 1,
+  });
+});
+test("readiness never marks empty script final", () =>
+  assert.equal(
+    readiness({ scriptFinal: true, script: { type: "doc", content: [] } })[0]
+      .done,
+    false,
+  ));
+test("unsafe asset URLs are rejected", () => {
+  assert.equal(safeUrl("javascript:alert(1)"), null);
+  assert.equal(
+    safeUrl("https://drive.google.com/a"),
+    "https://drive.google.com/a",
+  );
+  assert.equal(safeUrl(""), "");
+});
+test("week and day boundaries cross months and years", () => {
+  assert.equal(mondayOf("2027-01-03"), "2026-12-28");
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+test("seed topics have no invented scripts or production status", () => {
+  const d = seed();
+  assert.equal(d.ideas.length, 4);
+  assert.equal(d.contents.length, 0);
+  const c = newContent(d.ideas[0], []);
+  assert.equal(c.scriptFinal, false);
+  assert.equal(c.publishedAt, "");
+  assert.equal(c.status, "Direncanakan");
+});
+test("backup roundtrips and rejects orphan references and executable links", () => {
+  const d = seed();
+  d.contents = [newContent(d.ideas[0], [])];
+  assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(d))), d);
+  const bad = structuredClone(d);
+  bad.contents[0].ideaId = "missing";
+  assert.throws(() => validateBackup(bad));
+  bad.contents[0].ideaId = d.ideas[0].id;
+  bad.contents[0].finalUrl = "javascript:alert(1)";
+  assert.throws(() => validateBackup(bad));
+});

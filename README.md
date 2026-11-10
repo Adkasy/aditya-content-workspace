@@ -21,7 +21,7 @@ npm run preview
 
 - Bank Ideas: create/open in modal, ID/title search, editable angle/concept/reference, auto-composed **Rangkuman Ide**, copy to clipboard.
 - Content Plan: separate idea/content IDs, multiple videos per idea, status colors, date and time in WIB, search and filters, weekly calendar.
-- Script modal: rich text, autosave, draft/final flag, manual version snapshots (20 retained), restoration with a backup of the current version.
+- Script modal: rich text with internal scrolling, autosave, draft/final toggle, manual version snapshots (3 retained), Restore with a backup of the current version.
 - Upload materials: thumbnail upload, cover preview, downloadable WebP, publication title and caption, individual/all-text copy.
 - Footage/final video: manual http(s) links, no Drive integration or automated upload.
 - Dashboard: live counts, four-week production/publication chart, status pipeline, missing-material reminders, upcoming releases.
@@ -63,3 +63,13 @@ Keep this initial local adapter separate from the future cloud adapter. Test iso
 - [Tiptap React](https://tiptap.dev/docs/editor/getting-started/install/react)
 
 Repository is intended to be private. No open-source license is assigned automatically.
+
+## TikTok UX revision
+
+Video and Carousel formats share one content record per post. Carousel supports ordered optional slide previews, per-slide headings in the script, a final slide-folder link and a chosen slide as cover. Design/Review replace Shooting/Editing for carousels. This app does not reorder Drive files or publish to TikTok.
+
+All modals include Save & close. Outside click, Escape and X save existing records before closing; new unsaved ideas offer Save, Discard or Continue editing. Nested content screens have a Back action. Calendar cards can be dragged to change release date while retaining time, with Undo. On touch devices edit the date in the content detail. Calendar and dashboard share a week/year picker; Today uses WIB.
+
+Status checkboxes combine with OR within the status group, and AND with search/schedule filters. Workspace names are capped at 24 characters. Layout uses full available width, stable scrollbar space, and mobile agenda view. The app remains local-only; no Supabase or Vercel connection is implied.
+
+Hero art generated with the built-in image generation tool. Prompt: editorial creator in a lavender sweater, camera, storyboard, friendly sun and plants; cream, lavender, golden yellow palette; no text. Asset: `public/creator-hero.png`.
