@@ -1,3 +1,6 @@
+import StatusFilter from "./components/StatusFilter.jsx";
+import { createPortal } from "react-dom";
+import { contentDragPreview } from "./lib/dragPreview.js";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {
   LayoutDashboard,
@@ -53,11 +56,11 @@ import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
 
 const fmt = (d) =>
   d
-    ? new Date(`${d}T12:00:00`).toLocaleDateString("id-ID", {
+    ? new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
       })
-    : "Belum dijadwalkan";
+    : "Unscheduled";
 const icons = [Utensils, Clapperboard, Flag, Building2];
 function Field({ label, children }) {
   return (
@@ -111,9 +114,9 @@ export default function App() {
     [view, setView] = useState("dashboard"),
     [modal, setModal] = useState(null),
     [query, setQuery] = useState(""),
-    [filter, setFilter] = useState("Semua"),
+    [filter, setFilter] = useState("All"),
     [statuses, setStatuses] = useState([]),
-    [undo, setUndo] = useState(null),
+    [selected, setSelected] = useState([]),
     [week, setWeek] = useState(mondayOf()),
     [calendar, setCalendar] = useState(false),
     [saveState, setSaveState] = useState("loading"),
@@ -122,6 +125,7 @@ export default function App() {
   const timer = useRef(),
     generation = useRef(0),
     toastTimer = useRef();
+  useEffect(() => setSelected([]), [view]);
   const notify = (message) => {
     setToast(message);
     clearTimeout(toastTimer.current);
@@ -135,7 +139,7 @@ export default function App() {
       })
       .catch(() =>
         setLoadError(
-          "Penyimpanan browser tidak bisa dibuka. Coba browser normal dengan penyimpanan situs diizinkan.",
+          "Browser storage is unavailable. Enable site storage and try again.",
         ),
       );
     return () => {
@@ -189,12 +193,45 @@ export default function App() {
       ideas: old.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)),
     }));
   }
+  function toggleSelected(id) {
+    setSelected((old) =>
+      old.includes(id) ? old.filter((x) => x !== id) : [...old, id],
+    );
+  }
+  function requestDelete(kind, ids) {
+    setModal({ type: "delete", kind, ids });
+  }
+  async function deleteSelected() {
+    const ids = modal.ids;
+    const next =
+      modal.kind === "idea"
+        ? {
+            ...data,
+            ideas: data.ideas.filter((i) => !ids.includes(i.id)),
+            contents: data.contents.filter((c) => !ids.includes(c.ideaId)),
+          }
+        : {
+            ...data,
+            contents: data.contents.filter((c) => !ids.includes(c.id)),
+          };
+    try {
+      await saveWorkspace(next);
+      setData(next);
+      setSelected([]);
+      setModal(null);
+      notify(
+        `${ids.length} ${modal.kind === "idea" ? "ideas" : "posts"} deleted.`,
+      );
+    } catch {
+      notify("Delete failed. Please try again.");
+    }
+  }
   async function copy(text) {
     try {
       await navigator.clipboard.writeText(text);
-      notify("Disalin ke clipboard.");
+      notify("Copied to clipboard.");
     } catch {
-      notify("Clipboard diblokir browser. Pilih teks lalu copy manual.");
+      notify("Clipboard access is blocked. Select the text and copy manually.");
     }
   }
   function addPlan(ideaId) {
@@ -203,11 +240,11 @@ export default function App() {
     const c = newContent(idea, data.contents);
     setData((old) => ({ ...old, contents: [...old.contents, c] }));
     setModal({ type: "content", id: c.id });
-    notify(`${c.code} ditambahkan ke Content Plan.`);
+    notify(`${c.code} added to Content Plan.`);
   }
   function changeStatus(c, status) {
     const patch = { status };
-    if (["Siap Tayang", "Published"].includes(status) && !c.completedAt)
+    if (["Ready", "Published"].includes(status) && !c.completedAt)
       patch.completedAt = dateKey();
     if (status === "Published" && !c.publishedAt) patch.publishedAt = dateKey();
     if (c.status === "Published" && status !== "Published")
@@ -227,11 +264,11 @@ export default function App() {
   if (loadError)
     return (
       <main className="p-12">
-        <h1>Penyimpanan tidak tersedia</h1>
+        <h1>Storage unavailable</h1>
         <p>{loadError}</p>
       </main>
     );
-  if (!data) return <main className="p-12">Membuka workspace…</main>;
+  if (!data) return <main className="p-12">Opening workspace…</main>;
   const current = data.contents.find((c) => c.id === modal?.id),
     idea = data.ideas.find((i) => i.id === modal?.id),
     stats = metrics(data, week),
@@ -240,12 +277,12 @@ export default function App() {
     (c) =>
       (!statuses.length || statuses.includes(c.status)) &&
       `${c.code} ${c.title}`.toLowerCase().includes(query.toLowerCase()) &&
-      (filter === "Semua" ||
-        (filter === "Belum dijadwalkan"
+      (filter === "All" ||
+        (filter === "Unscheduled"
           ? !c.releaseDate
-          : filter === "Terlambat"
+          : filter === "Overdue"
             ? c.releaseDate && c.releaseDate < today && c.status !== "Published"
-            : filter === "Minggu ini"
+            : filter === "This week"
               ? inWeek(c.releaseDate, week)
               : c.status === filter)),
   );
@@ -265,7 +302,7 @@ export default function App() {
   }
   async function saveNow() {
     if (!data.workspaceName.trim()) {
-      notify("Nama workspace tidak boleh kosong.");
+      notify("Workspace name cannot be empty.");
       return false;
     }
     clearTimeout(timer.current);
@@ -275,16 +312,15 @@ export default function App() {
       return true;
     } catch {
       setSaveState("error");
-      notify("Penyimpanan gagal. Modal tetap terbuka.");
+      notify("Save failed. This dialog will stay open.");
       return false;
     }
   }
   function moveContent(id, day) {
     const c = data.contents.find((c) => c.id === id);
     if (!c) return;
-    setUndo({ id, date: c.releaseDate });
     updateContent(id, { releaseDate: day });
-    notify("Tanggal tayang diperbarui.");
+    notify("Scheduled date updated.");
   }
   function cardClick(e, fn) {
     if (!e.target.closest("button,a,input,select,textarea,label")) fn();
@@ -337,11 +373,10 @@ export default function App() {
             {data.workspaceName}
             <span>CONTENT WORKSPACE</span>
           </a>
-          <p className="eyebrow nav-label">YOUR STUDIO</p>
           <nav>
             {[
               ["dashboard", LayoutDashboard, "Dashboard"],
-              ["ideas", Lightbulb, "Bank Ideas"],
+              ["ideas", Lightbulb, "Idea Bank"],
               ["plan", CalendarDays, "Content Plan"],
             ].map(([id, Icon, label]) => (
               <button
@@ -365,16 +400,23 @@ export default function App() {
               <br />
               your next idea.
             </strong>
-            <p>Satu tempat, dari inspirasi sampai publikasi.</p>
+            <p>One space, from inspiration to publication.</p>
             <button onClick={() => setModal({ type: "newIdea" })}>
-              Catat ide <ArrowUpRight size={17} />
+              Capture idea <ArrowUpRight size={17} />
             </button>
           </div>
           <button
             className="profile"
             onClick={() => setModal({ type: "settings" })}
           >
-            <span className="avatar">{data.workspaceName.slice(0, 1)}</span>
+            <span
+              className={`avatar portrait portrait-${data.avatar ?? 0}`}
+              style={{
+                "--avatar-bg": data.avatarBg || "#efd7af",
+                backgroundColor: data.avatarBg || "#efd7af",
+              }}
+              aria-hidden="true"
+            />
             <span>
               {data.workspaceName}
               <small>Personal workspace</small>
@@ -383,34 +425,22 @@ export default function App() {
           </button>
         </aside>
         <main className="main">
-          <header className="topbar">
-            <span>
-              <span className="live-dot" /> Personal studio
-            </span>
-            <button
-              onClick={() => setModal({ type: "settings" })}
-              className="local-status"
-            >
-              <CloudOff size={14} /> Lokal di browser
-            </button>
-          </header>
           <div className="page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">CREATE WITH INTENTION</p>
                 <h1>
                   {view === "dashboard"
                     ? "Content Overview"
                     : view === "ideas"
-                      ? "Bank Ideas"
+                      ? "Idea Bank"
                       : "Content Plan"}
                 </h1>
                 <p className="subheading">
                   {view === "dashboard"
-                    ? "Ruang untuk melihat progres, menentukan fokus, dan terus berkarya."
+                    ? "Track progress, set priorities, and plan your next release."
                     : view === "ideas"
-                      ? "Tangkap idenya sekarang. Kembangkan saat waktunya tepat."
-                      : "Dari sebuah ide menjadi konten yang siap dibagikan."}
+                      ? "Capture ideas now. Develop them when inspiration strikes."
+                      : "Turn ideas into content ready to publish."}
                 </p>
               </div>
               <button
@@ -420,7 +450,7 @@ export default function App() {
                 }
               >
                 <Plus size={17} />
-                {view === "plan" ? "Rencanakan konten" : "Tambah ide"}
+                {view === "plan" ? "Plan content" : "Add idea"}
               </button>
             </div>
             {view === "dashboard" && (
@@ -432,19 +462,19 @@ export default function App() {
                       {stats.published}
                       <span> / {data.weeklyTarget}</span>
                       <br />
-                      konten sudah tayang.
+                      posts published.
                     </h2>
                     <p>
                       {stats.ready
-                        ? `${stats.ready} konten siap untuk giliran berikutnya.`
-                        : "Mulai dari satu ide. Bangun ritme lo minggu ini."}
+                        ? `${stats.ready} posts ready for your next release.`
+                        : "Start with one idea. Build your creative rhythm."}
                     </p>
                     {period}
                     <button
                       className="text-link"
                       onClick={() => setView("plan")}
                     >
-                      Buka content plan <ArrowRight size={16} />
+                      Open content plan <ArrowRight size={16} />
                     </button>
                   </div>
                   <div className="hero-art" aria-hidden="true">
@@ -464,11 +494,11 @@ export default function App() {
                 </div>
                 <div className="metrics">
                   {[
-                    ["Ide belum direncanakan", stats.idle, Lightbulb, "ideas"],
-                    ["Dalam produksi", stats.active, Film, "plan"],
-                    ["Stok siap tayang", stats.ready, CheckCircle2, "ready"],
+                    ["Unplanned ideas", stats.idle, Lightbulb, "ideas"],
+                    ["In production", stats.active, Film, "plan"],
+                    ["Ready to publish", stats.ready, CheckCircle2, "ready"],
                     [
-                      "Selesai minggu ini",
+                      "Completed this week",
                       stats.completed,
                       Target,
                       "completed",
@@ -479,8 +509,8 @@ export default function App() {
                       className={`metric ${n === 0 ? "highlight" : ""}`}
                       onClick={() => {
                         setView(dest === "ideas" ? "ideas" : "plan");
-                        setFilter("Semua");
-                        setStatuses(dest === "ready" ? ["Siap Tayang"] : []);
+                        setFilter("All");
+                        setStatuses(dest === "ready" ? ["Ready"] : []);
                       }}
                     >
                       <div>
@@ -490,8 +520,8 @@ export default function App() {
                       <strong>{value.toString().padStart(2, "0")}</strong>
                       <small>
                         {n === 3
-                          ? "Berdasarkan tanggal selesai produksi"
-                          : "Lihat detail"}{" "}
+                          ? "By actual production completion date"
+                          : "View details"}{" "}
                         <ArrowUpRight size={13} />
                       </small>
                     </button>
@@ -500,13 +530,13 @@ export default function App() {
                 <div className="dashboard-grid">
                   <section className="panel">
                     <div className="section-title">
-                      <h2>Ritme produksi</h2>
-                      <span className="text-xs text-stone-500">4 minggu</span>
+                      <h2>Production rhythm</h2>
+                      <span className="text-xs text-stone-500">4 weeks</span>
                     </div>
                     <div className="legend">
                       <span>
                         <i className="purple-bg" />
-                        Selesai produksi
+                        Production completed
                       </span>
                       <span>
                         <i className="yellow-bg" />
@@ -557,6 +587,10 @@ export default function App() {
                       <h2>Production pipeline</h2>
                       <Film size={18} />
                     </div>
+                    <p className="pipeline-help">
+                      Share of all {data.contents.length} posts by current
+                      status. A full bar means 100% of posts are in that status.
+                    </p>
                     <div className="space-y-3 mt-5">
                       {STATUSES.map((s, n) => {
                         const count = data.contents.filter(
@@ -568,7 +602,7 @@ export default function App() {
                             key={s}
                             onClick={() => {
                               setView("plan");
-                              setFilter("Semua");
+                              setFilter("All");
                               setStatuses([s]);
                             }}
                           >
@@ -581,7 +615,17 @@ export default function App() {
                                 }}
                               />
                             </div>
-                            <b>{count}</b>
+                            <b>
+                              {count}
+                              <small>
+                                {Math.round(
+                                  data.contents.length
+                                    ? (count / data.contents.length) * 100
+                                    : 0,
+                                )}
+                                %
+                              </small>
+                            </b>
                           </button>
                         );
                       })}
@@ -589,7 +633,7 @@ export default function App() {
                   </section>
                   <section className="panel">
                     <div className="section-title">
-                      <h2>Butuh perhatian</h2>
+                      <h2>Needs attention</h2>
                       <AlertCircle size={18} />
                     </div>
                     {attention.length ? (
@@ -597,25 +641,25 @@ export default function App() {
                         <div key={c.id}>
                           {contentRow(c)}
                           <p className="attention-note">
-                            {c.releaseDate < today ? "Jadwal terlewat · " : ""}
+                            {c.releaseDate < today ? "Overdue · " : ""}
                             {readiness(c)
                               .filter((x) => !x.done)
                               .map((x) => x.label)
-                              .join(", ") || "Periksa status tayang"}
+                              .join(", ") || "Check publication status"}
                           </p>
                         </div>
                       ))
                     ) : (
                       <Empty
                         icon={CheckCircle2}
-                        title="Semua terkendali"
-                        text="Konten mendekati jadwal dengan materi belum lengkap akan muncul di sini."
+                        title="Everything is on track"
+                        text="Upcoming posts with missing materials will appear here."
                       />
                     )}
                   </section>
                   <section className="panel">
                     <div className="section-title">
-                      <h2>Rencana tayang</h2>
+                      <h2>Upcoming releases</h2>
                       <button
                         className="text-link"
                         onClick={() => {
@@ -623,7 +667,7 @@ export default function App() {
                           setCalendar(true);
                         }}
                       >
-                        Kalender <ArrowUpRight size={15} />
+                        Calendar <ArrowUpRight size={15} />
                       </button>
                     </div>
                     {upcoming.length ? (
@@ -631,8 +675,8 @@ export default function App() {
                     ) : (
                       <Empty
                         icon={CalendarDays}
-                        title="Panggung berikutnya masih kosong"
-                        text="Tentukan jadwal lewat Content Plan. Target ritme: Selasa, Kamis, Sabtu · 19.00 WIB."
+                        title="Your next release starts here"
+                        text="Schedule posts in Content Plan. Suggested cadence: Tue, Thu, Sat · 19:00 WIB."
                       />
                     )}
                   </section>
@@ -645,16 +689,23 @@ export default function App() {
                   <div className="search">
                     <Search size={17} />
                     <input
-                      aria-label="Cari ide"
-                      placeholder="Cari judul atau ID ide…"
+                      aria-label="Search ideas"
+                      placeholder="Search idea title or ID…"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                     />
                   </div>
                   <span className="text-sm text-stone-500">
-                    {data.ideas.length} ide tersimpan
+                    {data.ideas.length} saved ideas
                   </span>
                 </div>
+                <SelectionBar
+                  selected={selected}
+                  ids={data.ideas.map((i) => i.id)}
+                  onSelect={setSelected}
+                  onDelete={() => requestDelete("idea", selected)}
+                  label="ideas"
+                />
                 <div className="idea-grid">
                   {data.ideas
                     .filter((i) =>
@@ -667,7 +718,7 @@ export default function App() {
                         className="idea-card"
                         key={i.id}
                         tabIndex={0}
-                        aria-label={`Buka ide ${i.title}`}
+                        aria-label={`Open idea ${i.title}`}
                         onClick={(e) =>
                           cardClick(e, () =>
                             setModal({ type: "idea", id: i.id }),
@@ -677,8 +728,19 @@ export default function App() {
                           cardKey(e, () => setModal({ type: "idea", id: i.id }))
                         }
                       >
+                        <label
+                          className="select-card"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`Select idea ${i.code}`}
+                            checked={selected.includes(i.id)}
+                            onChange={() => toggleSelected(i.id)}
+                          />
+                        </label>
                         <button
-                          aria-label={`Buka ${i.title}`}
+                          aria-label={`Open ${i.title}`}
                           className="idea-cover-button"
                           onClick={() => setModal({ type: "idea", id: i.id })}
                         >
@@ -697,7 +759,7 @@ export default function App() {
                           </button>
                           <p className="text-sm text-stone-500 mt-2 line-clamp-2">
                             {i.angle ||
-                              "Angle belum ditulis. Buka untuk mengembangkan ide."}
+                              "No angle yet. Open this idea to develop your approach."}
                           </p>
                           <div className="idea-footer">
                             <span>
@@ -705,10 +767,10 @@ export default function App() {
                                 data.contents.filter((c) => c.ideaId === i.id)
                                   .length
                               }{" "}
-                              konten direncanakan
+                              planned posts
                             </span>
                             <button
-                              aria-label={`Rencanakan ${i.title}`}
+                              aria-label={`Plan ${i.title}`}
                               onClick={() => addPlan(i.id)}
                             >
                               <ArrowUpRight size={18} />
@@ -719,8 +781,8 @@ export default function App() {
                     ))}
                 </div>
                 <p className="footnote">
-                  Empat topik awal berasal dari pembahasan sebelumnya. Angle,
-                  konsep, dan script belum dianggap final.
+                  Four initial topics come from earlier discussions. Angles,
+                  concepts, and scripts are not confirmed as final.
                 </p>
               </>
             )}
@@ -730,27 +792,22 @@ export default function App() {
                   <div className="search">
                     <Search size={17} />
                     <input
-                      aria-label="Cari konten"
-                      placeholder="Cari judul atau ID konten…"
+                      aria-label="Search content"
+                      placeholder="Search content title or ID…"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                     />
                   </div>
                   <select
-                    aria-label="Filter konten"
+                    aria-label="Schedule filter"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >
-                    {[
-                      "Semua",
-                      "Minggu ini",
-                      "Terlambat",
-                      "Belum dijadwalkan",
-                    ].map((s) => (
+                    {["All", "This week", "Overdue", "Unscheduled"].map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
-                  <details className="status-filters">
+                  <StatusFilter>
                     <summary>
                       Status {statuses.length ? `(${statuses.length})` : ""}
                     </summary>
@@ -778,7 +835,7 @@ export default function App() {
                         Clear filters
                       </button>
                     </div>
-                  </details>
+                  </StatusFilter>
                   <div className="segmented">
                     <button
                       className={!calendar ? "selected" : ""}
@@ -790,11 +847,18 @@ export default function App() {
                       className={calendar ? "selected" : ""}
                       onClick={() => setCalendar(true)}
                     >
-                      Kalender
+                      Calendar
                     </button>
                   </div>
                 </div>
-                {(calendar || filter === "Minggu ini") && (
+                <SelectionBar
+                  selected={selected}
+                  ids={data.contents.map((c) => c.id)}
+                  onSelect={setSelected}
+                  onDelete={() => requestDelete("content", selected)}
+                  label="posts"
+                />
+                {(calendar || filter === "This week") && (
                   <div className="mb-5">{period}</div>
                 )}
                 {calendar ? (
@@ -817,16 +881,20 @@ export default function App() {
                             );
                           }}
                         >
-                          <p>
-                            {new Date(d + "T12:00:00").toLocaleDateString(
-                              "id-ID",
-                              { weekday: "short" },
+                          <div className="day-heading">
+                            <div>
+                              <p>
+                                {new Date(d + "T12:00:00").toLocaleDateString(
+                                  "en-GB",
+                                  { weekday: "short" },
+                                )}
+                              </p>
+                              <strong>{fmt(d)}</strong>
+                            </div>
+                            {d === today && (
+                              <span className="today-chip">Today</span>
                             )}
-                          </p>
-                          <strong>{fmt(d)}</strong>
-                          {d === today && (
-                            <span className="today-chip">Today</span>
-                          )}
+                          </div>
                           {planned
                             .filter((c) => c.releaseDate === d)
                             .map((c) => (
@@ -840,11 +908,8 @@ export default function App() {
                                   );
                                   e.dataTransfer.effectAllowed = "move";
                                   e.dataTransfer.setDragImage(
-                                    e.currentTarget,
-                                    Math.min(
-                                      70,
-                                      e.currentTarget.offsetWidth / 2,
-                                    ),
+                                    contentDragPreview(e.currentTarget, c),
+                                    70,
                                     35,
                                   );
                                 }}
@@ -869,12 +934,23 @@ export default function App() {
                         className="content-row"
                         key={c.id}
                         tabIndex={0}
-                        aria-label={`Buka konten ${c.title}`}
+                        aria-label={`Open content ${c.title}`}
                         onClick={(e) => cardClick(e, () => openContent(c))}
                         onKeyDown={(e) => cardKey(e, () => openContent(c))}
                       >
+                        <label
+                          className="select-row"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`Select content ${c.code}`}
+                            checked={selected.includes(c.id)}
+                            onChange={() => toggleSelected(c.id)}
+                          />
+                        </label>
                         <button
-                          aria-label={`Buka ${c.title}`}
+                          aria-label={`Open ${c.title}`}
                           onClick={() => openContent(c)}
                         >
                           <Cover content={c} index={n} />
@@ -885,7 +961,6 @@ export default function App() {
                               code={c.code}
                               onClick={() => openContent(c)}
                             />
-                            <Status value={c.status} />
                             <span className="format-chip">
                               {c.format || "Video"} · TikTok
                             </span>
@@ -901,11 +976,15 @@ export default function App() {
                             {c.releaseDate && `· ${c.releaseTime} WIB`}{" "}
                             <span>
                               · {readiness(c).filter((r) => r.done).length}/5
-                              materi siap
+                              materials ready
                             </span>
                           </p>
                         </div>
                         <div className="content-actions">
+                          <div className="status-end">
+                            <span className="divider">|</span>
+                            <Status value={c.status} />
+                          </div>
                           <button
                             className="btn"
                             onClick={() =>
@@ -922,7 +1001,7 @@ export default function App() {
                             }
                           >
                             <ImageIcon size={15} />
-                            Materi upload
+                            Upload materials
                           </button>
                           <button
                             className="icon-btn"
@@ -938,15 +1017,15 @@ export default function App() {
                       <div className="panel">
                         <Empty
                           icon={Film}
-                          title="Siapkan cerita berikutnya"
-                          text="Pilih ide dari Bank Ideas untuk mulai planning. Semua progres di dashboard mengikuti data yang lo isi."
+                          title="Plan your next story"
+                          text="Choose an idea from Idea Bank to start planning. Dashboard metrics reflect your saved records."
                         />
                         <button
                           className="btn primary mx-auto mt-4"
                           onClick={() => setModal({ type: "newPlan" })}
                         >
                           <Plus size={16} />
-                          Rencanakan konten
+                          Plan content
                         </button>
                       </div>
                     )}
@@ -954,42 +1033,27 @@ export default function App() {
                 )}
               </>
             )}
-            {undo && (
-              <div className="undo-banner">
-                Tanggal tayang dipindahkan.
-                <button
-                  className="btn"
-                  onClick={() => {
-                    updateContent(undo.id, { releaseDate: undo.date });
-                    setUndo(null);
-                  }}
-                >
-                  Undo
-                </button>
-                <button onClick={() => setUndo(null)}>Dismiss</button>
-              </div>
-            )}
             <footer className="page-footer">
               <span>ADITYA / CONTENT WORKSPACE</span>
               <span role="status">
                 {saveState === "saved"
-                  ? "✓ Tersimpan di browser ini"
+                  ? "✓ Saved in this browser"
                   : saveState === "saving"
-                    ? "Menyimpan…"
-                    : "Gagal menyimpan — export backup sebelum menutup"}
+                    ? "Saving…"
+                    : "Save failed — export a backup before closing"}
               </span>
             </footer>
             {saveState === "error" && (
               <button className="btn" onClick={exportBackup}>
-                Download backup sekarang
+                Download backup now
               </button>
             )}
           </div>
         </main>
         {modal?.type === "newIdea" && (
           <Modal
-            title="Tangkap ide baru"
-            subtitle="BANK IDEAS"
+            title="Capture a new idea"
+            subtitle="IDEA BANK"
             onClose={() => setModal(null)}
           >
             <form
@@ -1012,49 +1076,45 @@ export default function App() {
                   await saveWorkspace(next);
                   setData(next);
                   setModal(null);
-                  notify("Ide disimpan.");
+                  notify("Idea saved.");
                 } catch {
                   setSaveState("error");
-                  notify("Ide belum tersimpan. Coba Save lagi.");
+                  notify("Idea could not be saved. Please try again.");
                 }
               }}
             >
-              <Field label="Ide / judul">
+              <Field label="Idea / title">
                 <input
                   name="title"
                   required
                   autoFocus
-                  placeholder="Hal apa yang lagi bikin lo penasaran?"
+                  placeholder="What has caught your attention?"
                 />
               </Field>
               <Field label="Angle">
                 <textarea
                   name="angle"
-                  placeholder="Sudut pandang yang mau dibawa"
+                  placeholder="Your perspective on this topic"
                 />
               </Field>
-              <Field label="Konsep">
+              <Field label="Concept">
                 <textarea
                   name="concept"
-                  placeholder="Gambaran cara menyampaikan ide"
+                  placeholder="How you would present this idea"
                 />
               </Field>
-              <Field label="Referensi">
+              <Field label="References">
                 <textarea
                   name="reference"
-                  placeholder="Link atau catatan sumber (opsional)"
+                  placeholder="Source links or notes (optional)"
                 />
               </Field>
-              <button className="btn primary" type="submit">
-                <Plus size={16} />
-                Simpan ide
-              </button>
             </form>
           </Modal>
         )}
         {modal?.type === "idea" && idea && (
           <Modal
-            title={idea.title || "Detail ide"}
+            title={idea.title || "Idea details"}
             subtitle={idea.code}
             onClose={() => setModal(null)}
             wide
@@ -1062,10 +1122,10 @@ export default function App() {
             <div className="modal-columns">
               <div>
                 {[
-                  ["title", "Ide / judul"],
+                  ["title", "Idea / title"],
                   ["angle", "Angle"],
-                  ["concept", "Konsep"],
-                  ["reference", "Referensi"],
+                  ["concept", "Concept"],
+                  ["reference", "References"],
                 ].map(([k, label]) => (
                   <Field label={label} key={k}>
                     {k === "title" ? (
@@ -1089,13 +1149,13 @@ export default function App() {
               <div>
                 <section className="summary">
                   <p className="eyebrow">READY FOR YOUR AI AGENT</p>
-                  <h3>Rangkuman Ide</h3>
+                  <h3>Idea Summary</h3>
                   <pre>
-                    {summarize(idea) || "Isi ide untuk mulai merangkum."}
+                    {summarize(idea) || "Add an idea to generate a summary."}
                   </pre>
                   <button className="btn" onClick={() => copy(summarize(idea))}>
                     <Copy size={15} />
-                    Copy rangkuman
+                    Copy summary
                   </button>
                 </section>
                 <button
@@ -1103,7 +1163,13 @@ export default function App() {
                   disabled={!idea.title.trim()}
                   onClick={() => addPlan(idea.id)}
                 >
-                  Masukkan ke Content Plan <ArrowRight size={16} />
+                  Add to Content Plan <ArrowRight size={16} />
+                </button>
+                <button
+                  className="btn danger mt-3 w-full"
+                  onClick={() => requestDelete("idea", [idea.id])}
+                >
+                  Delete idea
                 </button>
               </div>
             </div>
@@ -1111,7 +1177,7 @@ export default function App() {
         )}
         {modal?.type === "newPlan" && (
           <Modal
-            title="Pilih ide untuk direncanakan"
+            title="Choose an idea to plan"
             subtitle="CONTENT PLAN"
             onClose={() => setModal(null)}
           >
@@ -1127,7 +1193,7 @@ export default function App() {
           >
             <div className="modal-columns">
               <div>
-                <Field label="Judul internal">
+                <Field label="Internal title">
                   <input
                     value={current.title}
                     onChange={(e) =>
@@ -1135,13 +1201,13 @@ export default function App() {
                     }
                   />
                 </Field>
-                <Field label="Format TikTok">
+                <Field label="TikTok format">
                   <select
                     value={current.format || "Video"}
                     onChange={(e) =>
                       updateContent(current.id, {
                         format: e.target.value,
-                        status: "Direncanakan",
+                        status: "Planned",
                       })
                     }
                   >
@@ -1149,7 +1215,7 @@ export default function App() {
                     <option>Carousel</option>
                   </select>
                 </Field>
-                <Field label="Status produksi">
+                <Field label="Production status">
                   <select
                     value={current.status}
                     onChange={(e) => changeStatus(current, e.target.value)}
@@ -1157,14 +1223,14 @@ export default function App() {
                     {STATUSES.filter((s) =>
                       current.format === "Carousel"
                         ? !["Shooting", "Editing"].includes(s)
-                        : !["Desain", "Review"].includes(s),
+                        : true,
                     ).map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Rencana tayang (WIB)">
+                  <Field label="Scheduled date (WIB)">
                     <input
                       type="date"
                       value={current.releaseDate}
@@ -1175,7 +1241,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Jam tayang">
+                  <Field label="Scheduled time">
                     <input
                       type="time"
                       value={current.releaseTime}
@@ -1186,7 +1252,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Selesai produksi aktual">
+                  <Field label="Actual completion date">
                     <input
                       type="date"
                       value={current.completedAt}
@@ -1197,7 +1263,7 @@ export default function App() {
                       }
                     />
                   </Field>
-                  <Field label="Tayang aktual">
+                  <Field label="Actual publication date">
                     <input
                       type="date"
                       value={current.publishedAt}
@@ -1210,14 +1276,14 @@ export default function App() {
                   </Field>
                 </div>
                 <p className="planning-help">
-                  Tanggal aktual otomatis terisi saat Siap Tayang / Published.
-                  Sesuaikan bila perlu. Upload tetap manual.
+                  Actual dates are filled when marked Ready / Published. Adjust
+                  if needed. Publishing is manual.
                 </p>
                 <UrlField
                   label={
                     current.format === "Carousel"
-                      ? "Link folder bahan desain"
-                      : "Link folder footage"
+                      ? "Design assets folder link"
+                      : "Footage folder link"
                   }
                   value={current.footageUrl}
                   onSave={(v) => updateContent(current.id, { footageUrl: v })}
@@ -1225,8 +1291,8 @@ export default function App() {
                 <UrlField
                   label={
                     current.format === "Carousel"
-                      ? "Link folder slide final"
-                      : "Link video final"
+                      ? "Final slides folder link"
+                      : "Final video link"
                   }
                   value={current.finalUrl}
                   onSave={(v) => updateContent(current.id, { finalUrl: v })}
@@ -1234,7 +1300,7 @@ export default function App() {
               </div>
               <div>
                 <Cover content={current} large />
-                <h3 className="mt-5 mb-3">Checklist siap tayang</h3>
+                <h3 className="mt-5 mb-3">Publishing checklist</h3>
                 {readiness(current).map((r) => (
                   <div className="check-row" key={r.label}>
                     {r.done ? (
@@ -1251,21 +1317,37 @@ export default function App() {
                     onClick={() => setModal({ type: "script", id: current.id })}
                   >
                     <FileText size={16} />
-                    Buka script
+                    Open script
                   </button>
                   <button
                     className="btn w-full"
                     onClick={() => setModal({ type: "upload", id: current.id })}
                   >
                     <ImageIcon size={16} />
-                    Materi upload
+                    Upload materials
                   </button>
                 </div>
-                <p className="source-idea-label">Sumber ide</p>
-                <Chip
-                  code={data.ideas.find((i) => i.id === current.ideaId)?.code}
-                  onClick={() => setModal({ type: "idea", id: current.ideaId })}
-                />
+                <Field label="Source idea">
+                  <select
+                    value={current.ideaId}
+                    onChange={(e) => {
+                      updateContent(current.id, { ideaId: e.target.value });
+                      notify("Source idea updated.");
+                    }}
+                  >
+                    {data.ideas.map((i) => (
+                      <option value={i.id} key={i.id}>
+                        {i.code} · {i.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <button
+                  className="btn danger mt-3 w-full"
+                  onClick={() => requestDelete("content", [current.id])}
+                >
+                  Delete post
+                </button>
               </div>
             </div>
           </Modal>
@@ -1273,11 +1355,11 @@ export default function App() {
         {modal?.type === "script" && current && (
           <Modal
             title={`Script · ${current.title}`}
-            subtitle={`${current.code} / AUTOSAVE LOKAL`}
+            subtitle={`${current.code} / LOCAL AUTOSAVE`}
             onClose={() => setModal(null)}
             wide
           >
-            <Suspense fallback={<p>Membuka editor…</p>}>
+            <Suspense fallback={<p>Loading editor…</p>}>
               <ScriptEditor
                 key={current.id}
                 content={current}
@@ -1290,7 +1372,7 @@ export default function App() {
         )}
         {modal?.type === "upload" && current && (
           <Modal
-            title="Materi upload"
+            title="Upload materials"
             subtitle={`${current.code} / ${current.title}`}
             onClose={() => setModal(null)}
             wide
@@ -1307,7 +1389,7 @@ export default function App() {
                 <Cover content={current} large />
                 <label className="btn mt-3 cursor-pointer">
                   <Upload size={16} />
-                  Pilih thumbnail
+                  Choose thumbnail
                   <input
                     className="sr-only"
                     type="file"
@@ -1318,9 +1400,7 @@ export default function App() {
                       try {
                         const thumbnail = await makeThumbnail(file);
                         updateContent(current.id, { thumbnail });
-                        notify(
-                          "Thumbnail disimpan dan digunakan sebagai cover.",
-                        );
+                        notify("Thumbnail saved and set as cover.");
                       } catch (error) {
                         notify(error.message);
                       }
@@ -1328,9 +1408,8 @@ export default function App() {
                   />
                 </label>
                 <p className="text-xs text-stone-500 mt-2">
-                  JPG, PNG, WebP · maks. 10 MB. Disimpan sebagai WebP hingga
-                  1920 px. Cover menampilkan crop; download mempertahankan rasio
-                  gambar.
+                  JPG, PNG, WebP · up to 10 MB. Saved as WebP up to 1920 px.
+                  Covers are cropped; downloads retain the image ratio.
                 </p>
                 {current.thumbnail && (
                   <>
@@ -1343,18 +1422,18 @@ export default function App() {
                       Download thumbnail
                     </a>
                     <button
-                      className="text-link mt-3"
+                      className="btn danger"
                       onClick={() =>
                         updateContent(current.id, { thumbnail: "" })
                       }
                     >
-                      Hapus thumbnail
+                      Remove thumbnail
                     </button>
                   </>
                 )}
               </div>
               <div>
-                <Field label="Judul publikasi">
+                <Field label="Publication title">
                   <input
                     value={current.uploadTitle}
                     onChange={(e) =>
@@ -1368,7 +1447,7 @@ export default function App() {
                   onClick={() => copy(current.uploadTitle)}
                 >
                   <Copy size={15} />
-                  Copy judul
+                  Copy title
                 </button>
                 <Field label="Caption">
                   <textarea
@@ -1388,21 +1467,25 @@ export default function App() {
                     <Copy size={15} />
                     Copy caption
                   </button>
-                  <button
-                    className="btn primary"
-                    onClick={() =>
-                      copy(
-                        [current.uploadTitle, current.caption]
-                          .filter(Boolean)
-                          .join("\n\n"),
-                      )
-                    }
-                  >
-                    Copy semua teks
-                  </button>
                 </div>
               </div>
             </div>
+          </Modal>
+        )}
+        {modal?.type === "delete" && (
+          <Modal
+            title={`Delete ${modal.ids.length} ${modal.kind === "idea" ? "ideas" : "posts"}?`}
+            subtitle="CONFIRM DELETE"
+            primaryLabel="Delete"
+            onPrimary={deleteSelected}
+            onClose={() => setModal(null)}
+          >
+            <p className="delete-copy">
+              This removes the selected records from this browser.{" "}
+              {modal.kind === "idea" &&
+                `${data.contents.filter((c) => modal.ids.includes(c.ideaId)).length} linked posts will also be deleted.`}{" "}
+              Export a backup first if you may need them later.
+            </p>
           </Modal>
         )}
         {modal?.type === "settings" && (
@@ -1411,7 +1494,7 @@ export default function App() {
             subtitle="PERSONAL STUDIO"
             onClose={() => setModal(null)}
           >
-            <Field label="Nama workspace">
+            <Field label="Workspace name">
               <input
                 maxLength={24}
                 required
@@ -1422,9 +1505,35 @@ export default function App() {
               />
             </Field>
             <p className="text-xs text-stone-500 mb-5">
-              {data.workspaceName.length}/24 karakter
+              {data.workspaceName.length}/24 characters
             </p>
-            <Field label="Target publikasi per minggu">
+            <Field label="Profile avatar">
+              <div className="avatar-options">
+                {[0, 1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    aria-label={`Choose avatar ${n + 1}`}
+                    aria-pressed={(data.avatar ?? 0) === n}
+                    className={`avatar-option portrait portrait-${n}`}
+                    onClick={() => setData({ ...data, avatar: n })}
+                  />
+                ))}
+              </div>
+            </Field>
+            <Field label="Avatar background">
+              <div className="avatar-colors">
+                {["#efd7af", "#d8c4eb", "#c8dfd8", "#ffd16a"].map((color) => (
+                  <button
+                    key={color}
+                    aria-label={`Choose background ${color}`}
+                    aria-pressed={(data.avatarBg || "#efd7af") === color}
+                    style={{ background: color }}
+                    onClick={() => setData({ ...data, avatarBg: color })}
+                  />
+                ))}
+              </div>
+            </Field>
+            <Field label="Weekly publishing target">
               <input
                 type="number"
                 min="1"
@@ -1443,11 +1552,10 @@ export default function App() {
             </Field>
             <div className="summary">
               <CloudOff size={23} />
-              <h3 className="mt-3">Data ada di browser ini</h3>
+              <h3 className="mt-3">Data stays in this browser</h3>
               <p className="text-sm mt-2 mb-4">
-                Belum terhubung ke Supabase. Data tidak berpindah antarperangkat
-                dan bisa hilang jika penyimpanan situs dibersihkan. Export
-                backup untuk menyimpan salinan.
+                Not connected to Supabase. Data stays on this browser and may be
+                lost if site storage is cleared. Export a backup to keep a copy.
               </p>
               <button className="btn" onClick={exportBackup}>
                 <Download size={16} />
@@ -1457,21 +1565,55 @@ export default function App() {
                 onRestore={(value) => {
                   setData(value);
                   setModal(null);
-                  notify("Backup dipulihkan.");
+                  notify("Backup restored.");
                 }}
                 notify={notify}
               />
             </div>
           </Modal>
         )}
-        {toast && (
-          <div className="toast" role="status">
-            <Check size={17} />
-            {toast}
-          </div>
-        )}
+        {toast &&
+          createPortal(
+            <div className="toast" role="status">
+              <Check size={17} />
+              {toast}
+            </div>,
+            modal
+              ? document.querySelector("dialog[open]") || document.body
+              : document.body,
+          )}
       </div>
     </ModalContext.Provider>
+  );
+}
+function SelectionBar({ selected, ids, onSelect, onDelete, label }) {
+  if (!ids.length) return null;
+  const all = ids.every((id) => selected.includes(id));
+  return (
+    <div className="selection-bar">
+      <label>
+        <input
+          type="checkbox"
+          checked={all}
+          onChange={() =>
+            onSelect(
+              all
+                ? selected.filter((id) => !ids.includes(id))
+                : [...new Set([...selected, ...ids])],
+            )
+          }
+        />{" "}
+        Select all {label}
+      </label>
+      {selected.length > 0 && (
+        <>
+          <span>{selected.length} selected</span>
+          <button className="btn danger" onClick={onDelete}>
+            Delete selected
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 function Empty({ icon: Icon, title, text }) {
@@ -1499,10 +1641,10 @@ function BackupRestore({ onRestore, notify }) {
             if (!f) return;
             try {
               if (f.size > 50 * 1024 * 1024)
-                throw Error("Backup maksimal 50 MB.");
+                throw Error("Maximum backup size is 50 MB.");
               setPending(validateBackup(JSON.parse(await f.text())));
             } catch (error) {
-              notify(error.message || "Backup gagal dibaca.");
+              notify(error.message || "Unable to read backup.");
             }
             e.target.value = "";
           }}
@@ -1511,16 +1653,16 @@ function BackupRestore({ onRestore, notify }) {
       {pending && (
         <div className="mt-3 text-sm">
           <p>
-            Ganti data lokal dengan {pending.ideas.length} ide dan{" "}
-            {pending.contents.length} konten dari backup? Export data sekarang
-            dahulu jika masih diperlukan.
+            Replace local data with {pending.ideas.length} ideas and{" "}
+            {pending.contents.length} posts from this backup? Export your
+            current data first if you need to keep it.
           </p>
           <div className="flex gap-2 mt-3">
             <button className="btn" onClick={() => setPending(null)}>
-              Batal
+              Cancel
             </button>
             <button className="btn primary" onClick={() => onRestore(pending)}>
-              Ganti dan pulihkan
+              Replace and restore
             </button>
           </div>
         </div>
@@ -1536,8 +1678,8 @@ function IdeaPicker({ ideas, onSelect }) {
         <Search size={16} />
         <input
           autoFocus
-          placeholder="Cari judul atau IDEA-…"
-          aria-label="Cari sumber ide"
+          placeholder="Search title or IDEA-…"
+          aria-label="Search source ideas"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -1580,8 +1722,7 @@ function UrlField({ label, value, onSave }) {
           }}
           onBlur={() => {
             const url = safeUrl(draft);
-            if (url === null)
-              setError("Masukkan link http atau https yang valid.");
+            if (url === null) setError("Enter a valid http or https URL.");
             else onSave(url);
           }}
         />
@@ -1591,7 +1732,7 @@ function UrlField({ label, value, onSave }) {
             href={value}
             target="_blank"
             rel="noreferrer"
-            aria-label={`Buka ${label}`}
+            aria-label={`Open ${label}`}
           >
             <FolderOpen size={18} />
           </a>

@@ -3,11 +3,11 @@ test("idea modal closes after saving; whole card opens; outside click persists",
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Tambah ide", exact: true }).click();
-  await page.getByLabel("Ide / judul").fill("Test idea");
+  await page.getByRole("button", { name: "Add idea", exact: true }).click();
+  await page.getByLabel("Idea / title").fill("Test idea");
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "Bank Ideas", exact: true }).click();
+  await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
   await page
     .locator("article")
     .filter({ hasText: "Test idea" })
@@ -17,9 +17,9 @@ test("idea modal closes after saving; whole card opens; outside click persists",
   await page.mouse.click(5, 5);
   await expect(page.locator("dialog")).toHaveCount(0);
   await page.reload();
-  await page.getByRole("button", { name: "Bank Ideas", exact: true }).click();
+  await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
   await page
-    .getByRole("button", { name: "Buka Test idea", exact: true })
+    .getByRole("button", { name: "Open Test idea", exact: true })
     .click();
   await expect(
     page.getByRole("textbox", { name: "Angle", exact: true }),
@@ -31,11 +31,11 @@ test("content navigation, script scrolling and three-version history", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page
-    .getByRole("button", { name: "Rencanakan konten", exact: true })
+    .getByRole("button", { name: "Plan content", exact: true })
     .first()
     .click();
   await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
-  await page.getByRole("button", { name: "Buka script", exact: true }).click();
+  await page.getByRole("button", { name: "Open script", exact: true }).click();
   await page.locator(".tiptap").fill("A long script. ".repeat(600));
   await expect(page.locator(".editor-scroll")).toBeVisible();
   expect(
@@ -47,23 +47,16 @@ test("content navigation, script scrolling and three-version history", async ({
     await page
       .getByRole("button", { name: "Save version", exact: true })
       .click();
-  await page.getByRole("button", { name: "Riwayat (3)" }).click();
+  await page.getByRole("button", { name: "History (3)" }).click();
   await expect(
     page.getByRole("button", { name: "Restore", exact: true }),
   ).toHaveCount(3);
-  await page.getByRole("button", { name: "Back ke detail konten" }).click();
-  await expect(page.getByLabel("Format TikTok")).toBeVisible();
-  await page.getByLabel("Format TikTok").selectOption("Carousel");
+  await page.getByRole("button", { name: "Back to content details" }).click();
+  await expect(page.getByLabel("TikTok format")).toBeVisible();
+  await page.getByLabel("TikTok format").selectOption("Carousel");
   await expect(
-    page.getByLabel("Status produksi").locator("option"),
-  ).toContainText([
-    "Direncanakan",
-    "Scripting",
-    "Desain",
-    "Review",
-    "Siap Tayang",
-    "Published",
-  ]);
+    page.getByLabel("Production status").locator("option"),
+  ).toContainText(["Planned", "Scripting", "Review", "Ready", "Published"]);
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.reload();
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
@@ -84,37 +77,42 @@ test("mobile and desktop use viewport width and stable navigation", async ({
       ),
     ).toBe(true);
     const x = (await page.locator(".page").boundingBox()).x;
-    await page.getByRole("button", { name: "Bank Ideas", exact: true }).click();
+    await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
     expect((await page.locator(".page").boundingBox()).x).toBe(x);
   }
 });
-test("calendar drag changes date, preserves time, and supports Undo", async ({
+test("calendar drag changes date and preserves time without an undo banner", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page
-    .getByRole("button", { name: "Rencanakan konten", exact: true })
+    .getByRole("button", { name: "Plan content", exact: true })
     .first()
     .click();
   await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
   await page
-    .getByLabel("Rencana tayang (WIB)", { exact: true })
+    .getByLabel("Scheduled date (WIB)", { exact: true })
     .fill("2026-11-10");
   await page.getByRole("button", { name: "Save & close" }).click();
-  await page.getByRole("button", { name: "Kalender", exact: true }).click();
-  await page.getByLabel("Tahun kalender").selectOption("2026");
-  await page.getByLabel("Pilih minggu").selectOption("2026-11-09");
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.getByLabel("Calendar year").selectOption("2026");
+  await page.getByLabel("Choose week").selectOption("2026-11-09");
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
   await page.locator(".calendar-item").click();
   await expect(
-    page.getByLabel("Rencana tayang (WIB)", { exact: true }),
+    page.getByLabel("Scheduled date (WIB)", { exact: true }),
   ).toHaveValue("2026-11-12");
-  await expect(page.getByLabel("Jam tayang")).toHaveValue("19:00");
+  await expect(page.getByLabel("Scheduled time")).toHaveValue("19:00");
   await page.getByRole("button", { name: "Save & close" }).click();
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(
-    page.locator(".day").nth(1).locator(".calendar-item"),
+    page.getByRole("button", { name: "Undo", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Dismiss", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator(".day").nth(3).locator(".calendar-item"),
   ).toHaveCount(1);
 });
 test("capture dashboard and mobile script for visual review", async ({
@@ -128,13 +126,113 @@ test("capture dashboard and mobile script for visual review", async ({
   await page.screenshot({ path: "test-results/dashboard.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
-  await page.setViewportSize({width:1440,height:1000});
-  await page.getByRole('button',{name:'Content Plan',exact:true}).click();
-  await page.getByRole('button',{name:'Rencanakan konten',exact:true}).first().click();
-  await page.getByRole('button',{name:'IDEA-001 Michelin Guide'}).click();
-  await expect(page.locator('.planning-help')).toBeVisible();
-  const help=await page.locator('.planning-help').boundingBox();
-  const footage=await page.getByLabel('Link folder footage',{exact:true}).boundingBox();
-  expect(footage.y-(help.y+help.height)).toBeGreaterThan(20);
-  await page.screenshot({path:'test-results/content-modal.png'});
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await expect(page.locator(".planning-help")).toBeVisible();
+  const help = await page.locator(".planning-help").boundingBox();
+  const footage = await page
+    .getByLabel("Footage folder link", { exact: true })
+    .boundingBox();
+  expect(footage.y - (help.y + help.height)).toBeGreaterThan(20);
+  await page.screenshot({ path: "test-results/content-modal.png" });
+});
+test("status menu closes outside and on Escape, while selections stay checked", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page.locator(".status-filters summary").click();
+  await page
+    .locator(".filter-options label")
+    .filter({ hasText: "Editing" })
+    .locator("input")
+    .check();
+  await expect(page.locator(".status-filters")).toHaveAttribute("open", "");
+  await page
+    .getByRole("heading", { name: "Content Plan", exact: true })
+    .click();
+  await expect(page.locator(".status-filters")).not.toHaveAttribute("open", "");
+  await page.locator(".status-filters summary").click();
+  await expect(
+    page
+      .locator(".filter-options label")
+      .filter({ hasText: "Editing" })
+      .locator("input"),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".status-filters")).not.toHaveAttribute("open", "");
+});
+test("drag card has transparent corners and pipeline explains its denominator", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".pipeline-help")).toContainText(
+    "Share of all 0 posts",
+  );
+  const alpha = await page.evaluate(async () => {
+    const { contentDragPreview } = await import("/src/lib/dragPreview.js");
+    const canvas = contentDragPreview(document.createElement("div"), {
+      title: "Test content",
+      code: "VID-001",
+      releaseTime: "19:00",
+      status: "Planned",
+    });
+    return [
+      canvas.getContext("2d").getImageData(0, 0, 1, 1).data[3],
+      canvas.getContext("2d").getImageData(100, 100, 1, 1).data[3],
+    ];
+  });
+  expect(alpha).toEqual([0, 255]);
+});
+test("source idea can change, script toggle explains action, and version notice is visible inside modal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page
+    .getByLabel("Source idea")
+    .selectOption({ label: "IDEA-002 · Godzilla" });
+  await expect(page.getByLabel("Internal title")).toHaveValue("Michelin Guide");
+  await page.getByRole("button", { name: "Open script" }).click();
+  await page.locator(".tiptap").fill("A short script");
+  await page.getByRole("button", { name: "Save version" }).click();
+  await expect(page.locator("dialog .toast")).toContainText(
+    "Script version saved.",
+  );
+  await page.getByRole("switch", { name: "Mark as final" }).click();
+  await expect(
+    page.getByRole("switch", { name: "Mark as draft" }),
+  ).toBeVisible();
+});
+test("bulk deletion confirms linked plans and removes them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
+  await page.getByLabel("Select idea IDEA-001").check();
+  await page.getByLabel("Select idea IDEA-002").check();
+  await page.getByRole("button", { name: "Delete selected" }).click();
+  await expect(page.locator("dialog")).toContainText("1 linked posts");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("2 ideas deleted.")).toBeVisible();
+  await expect(page.locator(".idea-card")).toHaveCount(2);
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await expect(page.locator(".content-row")).toHaveCount(0);
 });

@@ -24,7 +24,7 @@ test("summary skips empty inputs and preserves user wording", () =>
       angle: "",
       concept: "Percakapan personal",
     }),
-    "• Ide: Godzilla\n• Konsep: Percakapan personal",
+    "• Idea: Godzilla\n• Concept: Percakapan personal",
   ));
 test("weekly metrics count actual dates, not planned releases", () => {
   const d = {
@@ -32,7 +32,7 @@ test("weekly metrics count actual dates, not planned releases", () => {
     contents: [
       {
         ideaId: "a",
-        status: "Siap Tayang",
+        status: "Ready",
         releaseDate: "2026-11-10",
         completedAt: "2026-11-09",
         publishedAt: "",
@@ -78,7 +78,7 @@ test("seed topics have no invented scripts or production status", () => {
   const c = newContent(d.ideas[0], []);
   assert.equal(c.scriptFinal, false);
   assert.equal(c.publishedAt, "");
-  assert.equal(c.status, "Direncanakan");
+  assert.equal(c.status, "Planned");
 });
 test("backup roundtrips and rejects orphan references and executable links", () => {
   const d = seed();
@@ -90,4 +90,14 @@ test("backup roundtrips and rejects orphan references and executable links", () 
   bad.contents[0].ideaId = d.ideas[0].id;
   bad.contents[0].finalUrl = "javascript:alert(1)";
   assert.throws(() => validateBackup(bad));
+});
+test("legacy Indonesian statuses migrate without changing user content", () => {
+  const d = seed();
+  d.contents = [newContent(d.ideas[0], [])];
+  d.contents[0].status = "Siap Tayang";
+  d.contents[0].title = "Cerita pribadi saya";
+  const migrated = validateBackup(d);
+  assert.equal(migrated.contents[0].status, "Ready");
+  assert.equal(migrated.contents[0].title, "Cerita pribadi saya");
+  assert.equal(d.contents[0].status, "Siap Tayang");
 });

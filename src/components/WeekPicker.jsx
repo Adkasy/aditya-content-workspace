@@ -10,14 +10,14 @@ export default function WeekPicker({ value, onChange }) {
       addDays(d, 6).slice(0, 4) === String(year),
   );
   const fmt = (d) =>
-    new Date(d + "T12:00:00").toLocaleDateString("id-ID", {
+    new Date(d + "T12:00:00").toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
     });
   return (
     <div className="week-picker">
       <select
-        aria-label="Tahun kalender"
+        aria-label="Calendar year"
         value={year}
         onChange={(e) => onChange(mondayOf(`${e.target.value}-01-07`))}
       >
@@ -29,7 +29,7 @@ export default function WeekPicker({ value, onChange }) {
         ))}
       </select>
       <select
-        aria-label="Pilih minggu"
+        aria-label="Choose week"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -40,7 +40,7 @@ export default function WeekPicker({ value, onChange }) {
         ))}
       </select>
       <button className="btn" onClick={() => onChange(mondayOf())}>
-        Minggu ini
+        This week
       </button>
     </div>
   );

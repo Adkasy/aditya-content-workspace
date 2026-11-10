@@ -20,7 +20,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
     extensions: [StarterKit],
     content: content.script,
     editorProps: {
-      attributes: { "aria-label": "Editor script", class: "script-editor" },
+      attributes: { "aria-label": "Script editor", class: "script-editor" },
     },
     onUpdate: ({ editor }) =>
       onChange({ script: editor.getJSON(), scriptFinal: false }),
@@ -62,22 +62,22 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
         ...(content.versions || []).slice(0, 3),
       ].slice(0, 3),
     });
-    notify("Versi script disimpan.");
+    notify("Script version saved.");
   }
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <span className={`status ${content.scriptFinal ? "green" : "purple"}`}>
-          {content.scriptFinal ? "Script final" : "Draft script"}
+          {content.scriptFinal ? "Final script" : "Draft script"}
         </span>
         <span className="text-xs text-stone-500">
-          Edit berikutnya mengembalikan status ke Draft.
+          Editing a final script returns it to Draft.
         </span>
       </div>
       {content.format === "Carousel" && (
         <p className="text-xs text-stone-500 mb-3">
-          Susun naskah dengan heading Slide 01 · Hook, Slide 02 · Isi, dan Slide
-          terakhir · Penutup. Urutan aset di Materi upload.
+          Use headings for Slide 01 · Hook, Slide 02 · Main points, and Last
+          slide · Closing. Arrange assets in Upload materials.
         </p>
       )}
       <div className="editor-shell">
@@ -105,7 +105,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
         </button>
         <button className="btn" onClick={() => setHistory(!history)}>
           <History size={15} />
-          Riwayat ({Math.min(content.versions?.length || 0, 3)})
+          History ({Math.min(content.versions?.length || 0, 3)})
         </button>
         <button
           role="switch"
@@ -115,7 +115,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
           onClick={() => onChange({ scriptFinal: !content.scriptFinal })}
         >
           <Check size={16} />
-          {content.scriptFinal ? "Final" : "Draft"}
+          {content.scriptFinal ? "Mark as draft" : "Mark as final"}
         </button>
         <button className="btn save-version ml-auto" onClick={snapshot}>
           Save version
@@ -124,12 +124,12 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
       {history && (
         <section className="mt-5 space-y-2">
           <p className="text-sm text-stone-500">
-            Tiga versi terakhir. Versi saat ini dicadangkan sebelum Restore.
+            Last three versions. The current version is saved before restoring.
           </p>
-          {!content.versions?.length && <p>Belum ada versi tersimpan.</p>}
+          {!content.versions?.length && <p>No saved versions yet.</p>}
           {content.versions?.slice(0, 3).map((v, n) => (
             <div key={`${v.at}-${n}`} className="history-row">
-              <span>{new Date(v.at).toLocaleString("id-ID")}</span>
+              <span>{new Date(v.at).toLocaleString("en-GB")}</span>
               <button
                 className="btn"
                 onClick={() => {

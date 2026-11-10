@@ -7,6 +7,8 @@ export default function Modal({
   children,
   onClose,
   wide = false,
+  primaryLabel = "Save & close",
+  onPrimary,
 }) {
   const ref = useRef(null),
     pointer = useRef(false);
@@ -24,6 +26,10 @@ export default function Modal({
     };
   }, []);
   async function save() {
+    if (onPrimary) {
+      await onPrimary();
+      return;
+    }
     const form = ref.current.querySelector("form");
     if (form) {
       form.requestSubmit();
@@ -80,7 +86,7 @@ export default function Modal({
         {ctx.back && (
           <button
             className="icon-btn"
-            aria-label="Back ke detail konten"
+            aria-label="Back to content details"
             onClick={ctx.back}
           >
             <ArrowLeft size={19} />
@@ -92,7 +98,7 @@ export default function Modal({
         </div>
         <button
           className="icon-btn close-button"
-          aria-label="Tutup modal"
+          aria-label="Close dialog"
           onClick={close}
         >
           <X size={20} />
@@ -102,26 +108,26 @@ export default function Modal({
       <footer className="modal-footer">
         {discard ? (
           <>
-            <span>Ide belum disimpan.</span>
+            <span>This idea has not been saved.</span>
             <button className="btn" onClick={() => setDiscard(false)}>
-              Lanjut edit
+              Keep editing
             </button>
             <button className="btn" onClick={onClose}>
-              Buang
+              Discard
             </button>
           </>
         ) : (
           <span role="status">
             {ctx.status === "saved"
-              ? "✓ Tersimpan di browser"
+              ? "✓ Saved in this browser"
               : ctx.status === "error"
-                ? "Gagal menyimpan. Coba lagi."
-                : "Menyimpan perubahan…"}
+                ? "Save failed. Please try again."
+                : "Saving changes…"}
           </span>
         )}
         <button className="btn primary" disabled={busy} onClick={save}>
           <Check size={16} />
-          {busy ? "Saving…" : "Save & close"}
+          {busy ? "Saving…" : primaryLabel}
         </button>
       </footer>
     </dialog>

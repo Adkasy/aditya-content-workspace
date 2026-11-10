@@ -9,10 +9,10 @@ export default function CarouselSlides({ content, onChange, notify }) {
   }
   return (
     <section className="slides-panel">
-      <h3>Carousel · urutan slide</h3>
+      <h3>Carousel · slide order</h3>
       <p>
-        Preview opsional. File final tetap di folder yang lo tautkan. Perubahan
-        urutan di sini tidak mengubah Drive.
+        Previews are optional. Final files stay in the linked folder. Reordering
+        previews does not change Drive files.
       </p>
       <div className="slides-grid">
         {slides.map((s, n) => (
@@ -20,7 +20,7 @@ export default function CarouselSlides({ content, onChange, notify }) {
             <img src={s.image} alt={`Slide ${n + 1}`} />
             <strong>{String(n + 1).padStart(2, "0")}</strong>
             <input
-              aria-label={`Judul slide ${n + 1}`}
+              aria-label={`Slide title ${n + 1}`}
               value={s.title}
               onChange={(e) =>
                 onChange({
@@ -35,7 +35,7 @@ export default function CarouselSlides({ content, onChange, notify }) {
                 className="btn"
                 disabled={n === 0}
                 onClick={() => move(n, -1)}
-                aria-label="Geser slide ke kiri"
+                aria-label="Move slide left"
               >
                 ←
               </button>
@@ -43,7 +43,7 @@ export default function CarouselSlides({ content, onChange, notify }) {
                 className="btn"
                 disabled={n === slides.length - 1}
                 onClick={() => move(n, 1)}
-                aria-label="Geser slide ke kanan"
+                aria-label="Move slide right"
               >
                 →
               </button>
@@ -53,20 +53,20 @@ export default function CarouselSlides({ content, onChange, notify }) {
                   onChange({ slides: slides.filter((x) => x.id !== s.id) })
                 }
               >
-                Hapus
+                Remove
               </button>
             </div>
             <button
               className="text-link"
               onClick={() => onChange({ thumbnail: s.image })}
             >
-              Jadikan cover
+              Set as cover
             </button>
           </div>
         ))}
       </div>
       <label className="btn cursor-pointer">
-        Tambah preview slide
+        Add slide previews
         <input
           className="sr-only"
           type="file"

@@ -1,16 +1,14 @@
 export const STATUSES = [
-  "Direncanakan",
+  "Planned",
   "Scripting",
   "Shooting",
   "Editing",
-  "Desain",
   "Review",
-  "Siap Tayang",
+  "Ready",
   "Published",
 ];
 export const STATUS_COLORS = [
   "slate",
-  "purple",
   "blue",
   "orange",
   "purple",
@@ -32,10 +30,10 @@ export function nextCode(items, prefix) {
 }
 export function summarize(idea) {
   return [
-    ["Ide", idea.title],
+    ["Idea", idea.title],
     ["Angle", idea.angle],
-    ["Konsep", idea.concept],
-    ["Referensi", idea.reference],
+    ["Concept", idea.concept],
+    ["References", idea.reference],
   ]
     .filter(([, v]) => v?.trim())
     .map(([k, v]) => `• ${k}: ${v.trim()}`)
@@ -50,15 +48,15 @@ export function docText(node) {
 export function readiness(content) {
   return [
     {
-      label: "Script final",
+      label: "Final script",
       done: content.scriptFinal && !!docText(content.script).trim(),
     },
     {
-      label: content.format === "Carousel" ? "Slide final" : "Video final",
+      label: content.format === "Carousel" ? "Final slides" : "Final video",
       done: !!content.finalUrl,
     },
     { label: "Thumbnail", done: !!content.thumbnail },
-    { label: "Judul upload", done: !!content.uploadTitle?.trim() },
+    { label: "Upload title", done: !!content.uploadTitle?.trim() },
     { label: "Caption", done: !!content.caption?.trim() },
   ];
 }
@@ -113,9 +111,9 @@ export function metrics(data, start) {
       (i) => !data.contents.some((c) => c.ideaId === i.id),
     ).length,
     active: data.contents.filter(
-      (c) => !["Siap Tayang", "Published"].includes(c.status),
+      (c) => !["Ready", "Published"].includes(c.status),
     ).length,
-    ready: data.contents.filter((c) => c.status === "Siap Tayang").length,
+    ready: data.contents.filter((c) => c.status === "Ready").length,
     published: data.contents.filter((c) => inWeek(c.publishedAt, start)).length,
     completed: data.contents.filter((c) => inWeek(c.completedAt, start)).length,
   };
@@ -147,6 +145,7 @@ export const seed = () => ({
   contents: [],
 });
 export function validateBackup(value) {
+  value = migrateWorkspace(value);
   if (
     value?.schemaVersion !== 1 ||
     typeof value.workspaceName !== "string" ||
@@ -156,7 +155,7 @@ export function validateBackup(value) {
     !Array.isArray(value.ideas) ||
     !Array.isArray(value.contents)
   )
-    throw Error("Format backup tidak dikenali.");
+    throw Error("Unrecognized backup format.");
   const unique = (items, key) =>
     new Set(items.map((x) => x[key])).size === items.length;
   if (
@@ -165,7 +164,7 @@ export function validateBackup(value) {
     !unique(value.contents, "id") ||
     !unique(value.contents, "code")
   )
-    throw Error("Backup memiliki ID duplikat.");
+    throw Error("Backup contains duplicate IDs.");
   const docValid = (node) =>
     node &&
     typeof node === "object" &&
@@ -192,10 +191,10 @@ export function validateBackup(value) {
       ) ||
       !/^IDEA-\d+$/.test(i.code)
     )
-      throw Error("Data ide tidak valid.");
+      throw Error("Invalid idea data.");
   for (const c of value.contents) {
     if (c.format && !["Video", "Carousel"].includes(c.format))
-      throw Error("Format konten tidak valid.");
+      throw Error("Invalid content format.");
     if (
       c.slides &&
       (!Array.isArray(c.slides) ||
@@ -208,7 +207,7 @@ export function validateBackup(value) {
             ),
         ))
     )
-      throw Error("Preview slide tidak valid.");
+      throw Error("Invalid slide preview.");
     if (
       ![
         "id",
@@ -232,7 +231,7 @@ export function validateBackup(value) {
       !Array.isArray(c.versions) ||
       !c.versions.every((v) => typeof v.at === "string" && docValid(v.doc))
     )
-      throw Error("Data konten tidak valid.");
+      throw Error("Invalid content data.");
     if (
       safeUrl(c.footageUrl) === null ||
       safeUrl(c.finalUrl) === null ||
@@ -241,7 +240,23 @@ export function validateBackup(value) {
           c.thumbnail,
         ))
     )
-      throw Error("Ada link atau gambar tidak valid dalam backup.");
+      throw Error("Backup contains an invalid link or image.");
   }
   return value;
+}
+export function migrateWorkspace(value) {
+  if (!value || !Array.isArray(value.contents)) return value;
+  const statusMap = {
+    Direncanakan: "Planned",
+    Desain: "Review",
+    Design: "Review",
+    "Siap Tayang": "Ready",
+  };
+  return {
+    ...value,
+    contents: value.contents.map((c) => ({
+      ...c,
+      status: statusMap[c.status] || c.status,
+    })),
+  };
 }
