@@ -110,7 +110,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
         <button
           role="switch"
           aria-checked={content.scriptFinal}
-          className={`btn final-toggle ${content.scriptFinal ? "green" : "purple"}`}
+          className={`btn final-toggle ${content.scriptFinal ? "purple" : "green"}`}
           disabled={!docText(content.script).trim()}
           onClick={() => onChange({ scriptFinal: !content.scriptFinal })}
         >

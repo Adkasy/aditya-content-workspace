@@ -189,6 +189,72 @@ test("drag card has transparent corners and pipeline explains its denominator", 
   });
   expect(alpha).toEqual([0, 255]);
 });
+test("avatar backgrounds, filter width, and selection toolbar stay stable", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".profile").click();
+  await expect(page.locator(".avatar-option")).toHaveCount(6);
+  await page.getByRole("button", { name: "Choose avatar 5" }).click();
+  await page.getByRole("button", { name: "Choose background #c8dfd8" }).click();
+  await expect(page.locator(".avatar-option").nth(4)).toHaveCSS(
+    "background-color",
+    "rgb(200, 223, 216)",
+  );
+  await page.screenshot({ path: "test-results/settings-avatar.png" });
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  const filter = page.locator(".status-filters");
+  const width = (await filter.boundingBox()).width;
+  await filter.locator("summary").click();
+  await page
+    .locator(".filter-options label")
+    .filter({ hasText: "Editing" })
+    .locator("input")
+    .check();
+  expect((await filter.boundingBox()).width).toBe(width);
+  await page
+    .getByRole("heading", { name: "Content Plan", exact: true })
+    .click();
+  await filter.locator("summary").click();
+  await page
+    .locator(".filter-options label")
+    .filter({ hasText: "Editing" })
+    .locator("input")
+    .uncheck();
+  await page
+    .getByRole("heading", { name: "Content Plan", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page.evaluate(() => {
+    window.pickerCalls = 0;
+    HTMLInputElement.prototype.showPicker = function () {
+      window.pickerCalls++;
+    };
+  });
+  await page
+    .getByLabel("Scheduled date (WIB)")
+    .click({ position: { x: 20, y: 18 } });
+  expect(await page.evaluate(() => window.pickerCalls)).toBe(1);
+  await page.getByLabel("Scheduled date (WIB)").fill("2026-11-11");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator(".toast")).toBeVisible();
+  expect((await page.locator(".toast").boundingBox()).y).toBeLessThan(100);
+  await page.screenshot({ path: "test-results/content-list.png" });
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.getByLabel("Calendar year").selectOption("2026");
+  await page.getByLabel("Choose week").selectOption("2026-11-09");
+  await page.screenshot({ path: "test-results/calendar.png" });
+  await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
+  const before = await page.locator(".selection-bar").boundingBox();
+  await page.getByLabel("Select all ideas").check();
+  const after = await page.locator(".selection-bar").boundingBox();
+  expect(after.height).toBe(before.height);
+});
 test("source idea can change, script toggle explains action, and version notice is visible inside modal", async ({
   page,
 }) => {

@@ -309,6 +309,7 @@ export default function App() {
     try {
       await saveWorkspace(data);
       setSaveState("saved");
+      notify("Changes saved.");
       return true;
     } catch {
       setSaveState("error");
@@ -1233,6 +1234,7 @@ export default function App() {
                   <Field label="Scheduled date (WIB)">
                     <input
                       type="date"
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       value={current.releaseDate}
                       onChange={(e) =>
                         updateContent(current.id, {
@@ -1255,6 +1257,7 @@ export default function App() {
                   <Field label="Actual completion date">
                     <input
                       type="date"
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       value={current.completedAt}
                       onChange={(e) =>
                         updateContent(current.id, {
@@ -1266,6 +1269,7 @@ export default function App() {
                   <Field label="Actual publication date">
                     <input
                       type="date"
+                      onClick={(e) => e.currentTarget.showPicker?.()}
                       value={current.publishedAt}
                       onChange={(e) =>
                         updateContent(current.id, {
@@ -1327,21 +1331,23 @@ export default function App() {
                     Upload materials
                   </button>
                 </div>
-                <Field label="Source idea">
-                  <select
-                    value={current.ideaId}
-                    onChange={(e) => {
-                      updateContent(current.id, { ideaId: e.target.value });
-                      notify("Source idea updated.");
-                    }}
-                  >
-                    {data.ideas.map((i) => (
-                      <option value={i.id} key={i.id}>
-                        {i.code} · {i.title}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <div className="source-idea-field">
+                  <Field label="Source idea">
+                    <select
+                      value={current.ideaId}
+                      onChange={(e) => {
+                        updateContent(current.id, { ideaId: e.target.value });
+                        notify("Source idea updated.");
+                      }}
+                    >
+                      {data.ideas.map((i) => (
+                        <option value={i.id} key={i.id}>
+                          {i.code} · {i.title}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
                 <button
                   className="btn danger mt-3 w-full"
                   onClick={() => requestDelete("content", [current.id])}
@@ -1407,12 +1413,12 @@ export default function App() {
                     }}
                   />
                 </label>
-                <p className="text-xs text-stone-500 mt-2">
+                <p className="upload-hint">
                   JPG, PNG, WebP · up to 10 MB. Saved as WebP up to 1920 px.
                   Covers are cropped; downloads retain the image ratio.
                 </p>
                 {current.thumbnail && (
-                  <>
+                  <div className="thumbnail-actions">
                     <a
                       className="btn mt-3"
                       download={`${current.code}-thumbnail.webp`}
@@ -1429,7 +1435,7 @@ export default function App() {
                     >
                       Remove thumbnail
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
               <div>
@@ -1509,12 +1515,13 @@ export default function App() {
             </p>
             <Field label="Profile avatar">
               <div className="avatar-options">
-                {[0, 1, 2, 3].map((n) => (
+                {[0, 1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
                     aria-label={`Choose avatar ${n + 1}`}
                     aria-pressed={(data.avatar ?? 0) === n}
                     className={`avatar-option portrait portrait-${n}`}
+                    style={{ "--avatar-bg": data.avatarBg || "#efd7af" }}
                     onClick={() => setData({ ...data, avatar: n })}
                   />
                 ))}
