@@ -19,10 +19,10 @@ npm run preview
 
 ## What works
 
-- Bank Ideas: create/open in modal, ID/title search, editable angle/concept/reference, auto-composed **Rangkuman Ide**, copy to clipboard.
+- Idea Bank: create/open in modal, ID/title search, editable angle/concept/reference, auto-composed **Idea Summary**, copy to clipboard.
 - Content Plan: separate idea/content IDs, multiple videos per idea, status colors, date and time in WIB, search and filters, weekly calendar.
 - Script modal: rich text with internal scrolling, autosave, draft/final toggle, manual version snapshots (3 retained), Restore with a backup of the current version.
-- Upload materials: thumbnail upload, cover preview, downloadable WebP, publication title and caption, individual/all-text copy.
+- Upload materials: thumbnail upload, cover preview, downloadable WebP, publication title and caption, individual copy buttons.
 - Footage/final video: manual http(s) links, no Drive integration or automated upload.
 - Dashboard: live counts, four-week production/publication chart, status pipeline, missing-material reminders, upcoming releases.
 - Workspace name and weekly target settings, JSON backup export/import with validation and explicit replacement confirmation.
