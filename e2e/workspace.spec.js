@@ -326,10 +326,22 @@ test("pasting Markdown and rich HTML keeps script formatting", async ({
     );
   });
   await expect(page.locator(".tiptap strong")).toHaveCount(2);
+  await page.evaluate(() => {
+    window.ClipboardItem = class {
+      constructor(items) {
+        this.items = items;
+      }
+    };
+    navigator.clipboard.write = async (items) => {
+      window.copiedItems = items;
+    };
+  });
   await page.getByRole("button", { name: "Copy script" }).click();
+  await expect(page.locator("dialog .toast")).toContainText(
+    "Script copied with formatting.",
+  );
   const copiedHtml = await page.evaluate(async () => {
-    const items = await navigator.clipboard.read();
-    return (await items[0].getType("text/html")).text();
+    return window.copiedItems[0].items["text/html"].text();
   });
   expect(copiedHtml).toContain("<strong>Bold idea</strong>");
 });
