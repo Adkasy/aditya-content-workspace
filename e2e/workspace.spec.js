@@ -87,11 +87,8 @@ test("calendar drag changes date and preserves time without an undo banner", asy
 }) => {
   await page.goto("/");
   await page.evaluate(() => {
-    const original = DataTransfer.prototype.setDragImage;
-    DataTransfer.prototype.setDragImage = function (element, x, y) {
-      window.dragImageTag = element.tagName;
-      return original.call(this, element, x, y);
-    };
+    window.nativeDragCount = 0;
+    document.addEventListener("dragstart", () => window.nativeDragCount++);
   });
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page
@@ -114,42 +111,26 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     .getByRole("listbox", { name: "Choose week" })
     .getByRole("option", { name: "9 Nov – 15 Nov" })
     .click();
-  await page.locator(".day .calendar-item").evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    window.testDragData = new DataTransfer();
-    element.dispatchEvent(
-      new DragEvent("dragstart", {
-        bubbles: true,
-        dataTransfer: window.testDragData,
-        clientX: rect.left + 25,
-        clientY: rect.top + 25,
-      }),
-    );
-  });
+  const card = page.locator(".day .calendar-item");
+  const start = await card.boundingBox();
+  await page.mouse.move(start.x + 25, start.y + 25);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 55, start.y + 55, { steps: 5 });
   const preview = page.locator(".calendar-drag-preview");
   await expect(preview).toBeVisible();
   await expect(preview.locator(".cover")).toBeVisible();
-  const initialX = (await preview.boundingBox()).x;
-  await page.evaluate(() => {
-    document.dispatchEvent(
-      new DragEvent("dragover", {
-        bubbles: true,
-        clientX: 700,
-        clientY: 300,
-        dataTransfer: window.testDragData,
-      }),
-    );
+  const target = await page.locator(".day").nth(3).boundingBox();
+  await page.mouse.move(target.x + target.width / 2, target.y + 80, {
+    steps: 12,
   });
-  await expect
-    .poll(async () => (await preview.boundingBox()).x)
-    .not.toBe(initialX);
   await preview.screenshot({ path: "test-results/calendar-drag-card.png" });
-  await page.locator(".day .calendar-item").evaluate((element) => {
-    element.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
-  });
+  await page.screenshot({ path: "test-results/calendar-drag-page.png" });
+  await page.mouse.up();
   await expect(preview).toHaveCount(0);
-  await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
-  expect(await page.evaluate(() => window.dragImageTag)).toBe("CANVAS");
+  expect(await page.evaluate(() => window.nativeDragCount)).toBe(0);
+  await expect(
+    page.locator(".day").nth(3).locator(".calendar-item"),
+  ).toHaveCount(1);
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -300,6 +281,20 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.goto("/");
   await page.locator(".profile").click();
   await expect(page.locator(".avatar-option")).toHaveCount(6);
+  await page.getByRole("button", { name: "Choose avatar 5" }).click();
+  await page.getByRole("button", { name: "Choose avatar 2" }).click();
+  await expect(
+    page.getByRole("button", { name: "Choose avatar 5" }),
+  ).toHaveAttribute("aria-pressed", "false");
+  expect(
+    await page
+      .getByRole("button", { name: "Choose avatar 5" })
+      .evaluate((element) => getComputedStyle(element).boxShadow),
+  ).not.toContain("129, 89, 166");
+  await expect(page.getByRole("button", { name: "Choose avatar 5" })).toHaveCSS(
+    "outline-style",
+    "none",
+  );
   await page.getByRole("button", { name: "Choose avatar 5" }).click();
   await page.getByRole("button", { name: "Choose background #c8dfd8" }).click();
   await expect(

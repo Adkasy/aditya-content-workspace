@@ -33,7 +33,7 @@ import {
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
 import Dropdown from "./components/Dropdown.jsx";
-import { startCardDrag } from "./lib/dragPreview.js";
+import { startCardPointerDrag } from "./lib/dragPreview.js";
 import CarouselSlides from "./components/CarouselSlides.jsx";
 const ScriptEditor = lazy(() => import("./components/ScriptEditor.jsx"));
 import {
@@ -139,7 +139,8 @@ export default function App() {
   const timer = useRef(),
     generation = useRef(0),
     toastTimer = useRef(),
-    dragCleanup = useRef(null);
+    dragCleanup = useRef(null),
+    suppressCalendarClick = useRef(false);
   useEffect(() => setSelected([]), [view]);
   useEffect(() => () => dragCleanup.current?.(), []);
   const notify = (message) => {
@@ -930,19 +931,7 @@ export default function App() {
                         <section
                           className={`day ${d === today ? "today" : ""}`}
                           key={d}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.dataTransfer.dropEffect = "move";
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            dragCleanup.current?.();
-                            dragCleanup.current = null;
-                            moveContent(
-                              e.dataTransfer.getData("text/content-id"),
-                              d,
-                            );
-                          }}
+                          data-date={d}
                         >
                           <div className="day-heading">
                             <div>
@@ -963,22 +952,36 @@ export default function App() {
                             .map((c) => (
                               <button
                                 key={c.id}
-                                draggable
-                                onDragStart={(e) => {
-                                  e.dataTransfer.setData(
-                                    "text/content-id",
-                                    c.id,
+                                onPointerDown={(e) => {
+                                  dragCleanup.current?.();
+                                  dragCleanup.current = startCardPointerDrag(
+                                    e.currentTarget,
+                                    e,
+                                    {
+                                      onDrop: (day) => {
+                                        suppressCalendarClick.current = true;
+                                        window.setTimeout(() => {
+                                          suppressCalendarClick.current = false;
+                                        }, 120);
+                                        if (day && day !== c.releaseDate)
+                                          moveContent(c.id, day);
+                                      },
+                                      onEnd: () => {
+                                        dragCleanup.current = null;
+                                      },
+                                    },
                                   );
-                                  e.dataTransfer.effectAllowed = "move";
-                                  dragCleanup.current?.();
-                                  dragCleanup.current = startCardDrag(e);
-                                }}
-                                onDragEnd={() => {
-                                  dragCleanup.current?.();
-                                  dragCleanup.current = null;
                                 }}
                                 className="calendar-item"
-                                onClick={() => openContent(c)}
+                                onClick={(e) => {
+                                  if (suppressCalendarClick.current) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    suppressCalendarClick.current = false;
+                                    return;
+                                  }
+                                  openContent(c);
+                                }}
                               >
                                 <CalendarCardBody
                                   content={c}
@@ -1593,7 +1596,10 @@ export default function App() {
                     aria-pressed={(data.avatar ?? 0) === n}
                     className={`avatar-option portrait portrait-${n}`}
                     style={{ "--avatar-bg": data.avatarBg || "#efd7af" }}
-                    onClick={() => setData({ ...data, avatar: n })}
+                    onClick={(e) => {
+                      setData({ ...data, avatar: n });
+                      if (e.detail) e.currentTarget.blur();
+                    }}
                   />
                 ))}
               </div>
