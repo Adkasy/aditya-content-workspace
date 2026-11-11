@@ -43,10 +43,19 @@ test("content navigation and script scrolling", async ({ page }) => {
   ).toBe(true);
   await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to content details" }).click();
-  await expect(page.getByLabel("TikTok format")).toBeVisible();
-  await page.getByLabel("TikTok format").selectOption("Carousel");
   await expect(
-    page.getByLabel("Production status").locator("option"),
+    page.locator('summary[aria-label="TikTok format"]'),
+  ).toBeVisible();
+  await page.locator('summary[aria-label="TikTok format"]').click();
+  await page
+    .getByRole("listbox", { name: "TikTok format" })
+    .getByRole("option", { name: "Carousel" })
+    .click();
+  await page.locator('summary[aria-label="Production status"]').click();
+  await expect(
+    page
+      .getByRole("listbox", { name: "Production status" })
+      .getByRole("option"),
   ).toContainText(["Planned", "Scripting", "Review", "Ready", "Published"]);
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
@@ -95,41 +104,18 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     .fill("2026-11-10");
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
-  await page.getByLabel("Calendar year").selectOption("2026");
-  await page.getByLabel("Choose week").selectOption("2026-11-09");
-  await page.locator(".calendar-item").evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    window.testDragData = new DataTransfer();
-    element.dispatchEvent(
-      new DragEvent("dragstart", {
-        bubbles: true,
-        dataTransfer: window.testDragData,
-        clientX: rect.left + 20,
-        clientY: rect.top + 20,
-      }),
-    );
-  });
-  await page.locator(".calendar-grid").evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    element.dispatchEvent(
-      new DragEvent("dragover", {
-        bubbles: true,
-        cancelable: true,
-        dataTransfer: window.testDragData,
-        clientX: rect.left + 400,
-        clientY: rect.top + 80,
-      }),
-    );
-  });
-  await expect(page.locator(".calendar-drag-preview")).toBeVisible();
-  await expect(page.locator(".calendar-drag-preview .cover")).toBeVisible();
-  await page.screenshot({ path: "test-results/calendar-drag-preview.png" });
-  await page.locator(".calendar-item.dragging-source").evaluate((element) => {
-    element.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
-  });
-  await expect(page.locator(".calendar-drag-preview")).toHaveCount(0);
+  await page.locator('summary[aria-label="Calendar year"]').click();
+  await page
+    .getByRole("listbox", { name: "Calendar year" })
+    .getByRole("option", { name: "2026" })
+    .click();
+  await page.locator('summary[aria-label="Choose week"]').click();
+  await page
+    .getByRole("listbox", { name: "Choose week" })
+    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .click();
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
-  expect(await page.evaluate(() => window.dragImageTag)).toBe("CANVAS");
+  expect(await page.evaluate(() => window.dragImageTag)).toBe("BUTTON");
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -214,19 +200,35 @@ test("production rhythm updates when a post moves out of Ready", async ({
     .first()
     .click();
   await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
-  await page.getByLabel("Production status").selectOption("Ready");
+  await page.locator('summary[aria-label="Production status"]').click();
+  await page
+    .getByRole("listbox", { name: "Production status" })
+    .getByRole("option", { name: "Ready" })
+    .click();
   await page.getByLabel("Actual completion date").fill("2026-11-11");
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
-  await page.getByLabel("Calendar year").selectOption("2026");
-  await page.getByLabel("Choose week").selectOption("2026-11-09");
+  await page.locator('summary[aria-label="Calendar year"]').click();
+  await page
+    .getByRole("listbox", { name: "Calendar year" })
+    .getByRole("option", { name: "2026" })
+    .click();
+  await page.locator('summary[aria-label="Choose week"]').click();
+  await page
+    .getByRole("listbox", { name: "Choose week" })
+    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .click();
   await expect(
     page.locator(".chart-group").last().locator(".bars span").first(),
   ).toHaveText("1");
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page.locator(".content-row").click({ position: { x: 190, y: 70 } });
-  await page.getByLabel("Production status").selectOption("Editing");
+  await page.locator('summary[aria-label="Production status"]').click();
+  await page
+    .getByRole("listbox", { name: "Production status" })
+    .getByRole("option", { name: "Editing" })
+    .click();
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
@@ -325,8 +327,16 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   ).toBeLessThan(4);
   await page.screenshot({ path: "test-results/content-list.png" });
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
-  await page.getByLabel("Calendar year").selectOption("2026");
-  await page.getByLabel("Choose week").selectOption("2026-11-09");
+  await page.locator('summary[aria-label="Calendar year"]').click();
+  await page
+    .getByRole("listbox", { name: "Calendar year" })
+    .getByRole("option", { name: "2026" })
+    .click();
+  await page.locator('summary[aria-label="Choose week"]').click();
+  await page
+    .getByRole("listbox", { name: "Choose week" })
+    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .click();
   await page.screenshot({ path: "test-results/calendar.png" });
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
   const chartPanel = await page
@@ -386,9 +396,11 @@ test("source idea can change and script toggle explains action", async ({
     .first()
     .click();
   await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page.locator('summary[aria-label="Source idea"]').click();
   await page
-    .getByLabel("Source idea")
-    .selectOption({ label: "IDEA-002 · Godzilla" });
+    .getByRole("listbox", { name: "Source idea" })
+    .getByRole("option", { name: "IDEA-002 · Godzilla" })
+    .click();
   await expect(page.getByLabel("Internal title")).toHaveValue("Michelin Guide");
   await page.getByRole("button", { name: "Open script" }).click();
   await page.locator(".tiptap").fill("A short script");
@@ -483,4 +495,61 @@ test("bulk deletion confirms linked plans and removes them", async ({
   await expect(page.locator(".idea-card")).toHaveCount(2);
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await expect(page.locator(".content-row")).toHaveCount(0);
+});
+
+test("placeholder cover follows its idea across bank, list, and calendar", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Idea Bank", exact: true }).click();
+  const ideaCover = await page
+    .locator(".idea-card")
+    .nth(1)
+    .locator(".cover")
+    .getAttribute("class");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-002 Godzilla" }).click();
+  await page
+    .getByLabel("Scheduled date (WIB)", { exact: true })
+    .fill("2026-11-10");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  const listCover = await page
+    .locator(".content-row .cover")
+    .getAttribute("class");
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.locator('summary[aria-label="Calendar year"]').click();
+  await page
+    .getByRole("listbox", { name: "Calendar year" })
+    .getByRole("option", { name: "2026" })
+    .click();
+  await page.locator('summary[aria-label="Choose week"]').click();
+  await page
+    .getByRole("listbox", { name: "Choose week" })
+    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .click();
+  const calendarCover = await page
+    .locator(".calendar-item .cover")
+    .getAttribute("class");
+  for (const cover of [listCover, calendarCover])
+    expect(cover).toContain("cover-1");
+  expect(ideaCover).toContain("cover-1");
+});
+
+test("status filter has select all and unselect all at the top", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page.locator(".status-filters summary").click();
+  await page.getByRole("button", { name: "Select all" }).click();
+  await expect(page.locator(".filter-options input:checked")).toHaveCount(7);
+  await page.getByRole("button", { name: "Unselect all" }).click();
+  await expect(page.locator(".filter-options input:checked")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(
+    0,
+  );
 });

@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
+import Dropdown from "./components/Dropdown.jsx";
 import CarouselSlides from "./components/CarouselSlides.jsx";
 const ScriptEditor = lazy(() => import("./components/ScriptEditor.jsx"));
 import {
@@ -61,12 +62,12 @@ const fmt = (d) =>
       })
     : "Unscheduled";
 const icons = [Utensils, Clapperboard, Flag, Building2];
-function Field({ label, children }) {
+function Field({ label, children, as: Wrapper = "label" }) {
   return (
-    <label className="field">
+    <Wrapper className="field">
       <span>{label}</span>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 function Chip({ code, onClick }) {
@@ -107,10 +108,10 @@ function Cover({ content, index = 0, large = false }) {
     </div>
   );
 }
-function CalendarCardBody({ content }) {
+function CalendarCardBody({ content, coverIndex }) {
   return (
     <>
-      <Cover content={content} index={0} />
+      <Cover content={content} index={coverIndex} />
       <span className="id-chip video">{content.code}</span>
       <b>{content.title}</b>
       <small>{content.releaseTime} WIB</small>
@@ -131,16 +132,15 @@ export default function App() {
     [calendar, setCalendar] = useState(false),
     [saveState, setSaveState] = useState("loading"),
     [toast, setToast] = useState(""),
-    [dragging, setDragging] = useState(null),
     [loadError, setLoadError] = useState("");
   const timer = useRef(),
     generation = useRef(0),
     toastTimer = useRef();
   useEffect(() => setSelected([]), [view]);
-  const notify = (message, duration = 2200) => {
+  const notify = (message) => {
     setToast(message);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), duration);
+    toastTimer.current = setTimeout(() => setToast(""), 500);
   };
   useEffect(() => {
     let alive = true;
@@ -320,7 +320,7 @@ export default function App() {
     try {
       await saveWorkspace(data);
       setSaveState("saved");
-      notify("Changes saved.", 500);
+      notify("Changes saved.");
       return true;
     } catch {
       setSaveState("error");
@@ -729,7 +729,7 @@ export default function App() {
                         .toLowerCase()
                         .includes(query.toLowerCase()),
                     )
-                    .map((i, n) => (
+                    .map((i) => (
                       <article
                         className="idea-card"
                         key={i.id}
@@ -760,7 +760,12 @@ export default function App() {
                           className="idea-cover-button"
                           onClick={() => setModal({ type: "idea", id: i.id })}
                         >
-                          <Cover index={n} large />
+                          <Cover
+                            index={data.ideas.findIndex(
+                              (idea) => idea.id === i.id,
+                            )}
+                            large
+                          />
                         </button>
                         <div className="p-5">
                           <Chip
@@ -814,20 +819,36 @@ export default function App() {
                       onChange={(e) => setQuery(e.target.value)}
                     />
                   </div>
-                  <select
-                    aria-label="Schedule filter"
+                  <Dropdown
+                    label="Schedule filter"
                     value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  >
-                    {["All", "This week", "Overdue", "Unscheduled"].map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
+                    onChange={setFilter}
+                    options={["All", "This week", "Overdue", "Unscheduled"].map(
+                      (s) => ({ value: s, label: s }),
+                    )}
+                  />
                   <StatusFilter>
                     <summary>
                       Status {statuses.length ? `(${statuses.length})` : ""}
                     </summary>
                     <div className="filter-options">
+                      <div className="filter-options-head">
+                        <span>Statuses</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStatuses(
+                              statuses.length === STATUSES.length
+                                ? []
+                                : [...STATUSES],
+                            )
+                          }
+                        >
+                          {statuses.length === STATUSES.length
+                            ? "Unselect all"
+                            : "Select all"}
+                        </button>
+                      </div>
                       {STATUSES.map((status, n) => (
                         <label key={status}>
                           <input
@@ -844,12 +865,6 @@ export default function App() {
                           <Status value={status} />
                         </label>
                       ))}
-                      <button
-                        className="text-link"
-                        onClick={() => setStatuses([])}
-                      >
-                        Clear filters
-                      </button>
                     </div>
                   </StatusFilter>
                   <div className="segmented">
@@ -878,22 +893,7 @@ export default function App() {
                   <div className="mb-5">{period}</div>
                 )}
                 {calendar ? (
-                  <div
-                    className="calendar-grid"
-                    onDragOver={(e) => {
-                      if (!dragging) return;
-                      e.preventDefault();
-                      setDragging((current) =>
-                        current
-                          ? {
-                              ...current,
-                              x: e.clientX - current.offsetX,
-                              y: e.clientY - current.offsetY,
-                            }
-                          : null,
-                      );
-                    }}
-                  >
+                  <div className="calendar-grid">
                     {Array.from({ length: 7 }, (_, n) => {
                       const d = addDays(week, n);
                       return (
@@ -910,7 +910,6 @@ export default function App() {
                               e.dataTransfer.getData("text/content-id"),
                               d,
                             );
-                            setDragging(null);
                           }}
                         >
                           <div className="day-heading">
@@ -941,25 +940,21 @@ export default function App() {
                                   e.dataTransfer.effectAllowed = "move";
                                   const rect =
                                     e.currentTarget.getBoundingClientRect();
-                                  const blank =
-                                    document.createElement("canvas");
-                                  blank.width = 1;
-                                  blank.height = 1;
-                                  e.dataTransfer.setDragImage(blank, 0, 0);
-                                  setDragging({
-                                    content: c,
-                                    width: rect.width,
-                                    offsetX: e.clientX - rect.left,
-                                    offsetY: e.clientY - rect.top,
-                                    x: rect.left,
-                                    y: rect.top,
-                                  });
+                                  e.dataTransfer.setDragImage(
+                                    e.currentTarget,
+                                    e.clientX - rect.left,
+                                    e.clientY - rect.top,
+                                  );
                                 }}
-                                onDragEnd={() => setDragging(null)}
-                                className={`calendar-item ${dragging?.content.id === c.id ? "dragging-source" : ""}`}
+                                className="calendar-item"
                                 onClick={() => openContent(c)}
                               >
-                                <CalendarCardBody content={c} />
+                                <CalendarCardBody
+                                  content={c}
+                                  coverIndex={data.ideas.findIndex(
+                                    (idea) => idea.id === c.ideaId,
+                                  )}
+                                />
                               </button>
                             ))}
                         </section>
@@ -968,7 +963,7 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {planned.map((c, n) => (
+                    {planned.map((c) => (
                       <article
                         className="content-row"
                         key={c.id}
@@ -993,7 +988,12 @@ export default function App() {
                           aria-label={`Open ${c.title}`}
                           onClick={() => openContent(c)}
                         >
-                          <Cover content={c} index={n} />
+                          <Cover
+                            content={c}
+                            index={data.ideas.findIndex(
+                              (idea) => idea.id === c.ideaId,
+                            )}
+                          />
                         </button>
                         <div className="content-info">
                           <div className="flex gap-2 items-center flex-wrap">
@@ -1109,7 +1109,7 @@ export default function App() {
                   await saveWorkspace(next);
                   setData(next);
                   setModal(null);
-                  notify("Idea saved.", 500);
+                  notify("Idea saved.");
                 } catch {
                   setSaveState("error");
                   notify("Idea could not be saved. Please try again.");
@@ -1234,33 +1234,33 @@ export default function App() {
                     }
                   />
                 </Field>
-                <Field label="TikTok format">
-                  <select
+                <Field label="TikTok format" as="div">
+                  <Dropdown
+                    label="TikTok format"
                     value={current.format || "Video"}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       updateContent(current.id, {
-                        format: e.target.value,
+                        format: value,
                         status: "Planned",
                       })
                     }
-                  >
-                    <option>Video</option>
-                    <option>Carousel</option>
-                  </select>
+                    options={["Video", "Carousel"].map((value) => ({
+                      value,
+                      label: value,
+                    }))}
+                  />
                 </Field>
-                <Field label="Production status">
-                  <select
+                <Field label="Production status" as="div">
+                  <Dropdown
+                    label="Production status"
                     value={current.status}
-                    onChange={(e) => changeStatus(current, e.target.value)}
-                  >
-                    {STATUSES.filter((s) =>
+                    onChange={(value) => changeStatus(current, value)}
+                    options={STATUSES.filter((s) =>
                       current.format === "Carousel"
                         ? !["Shooting", "Editing"].includes(s)
                         : true,
-                    ).map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
+                    ).map((value) => ({ value, label: value }))}
+                  />
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Scheduled date (WIB)">
@@ -1364,20 +1364,20 @@ export default function App() {
                   </button>
                 </div>
                 <div className="source-idea-field">
-                  <Field label="Source idea">
-                    <select
+                  <Field label="Source idea" as="div">
+                    <Dropdown
+                      label="Source idea"
+                      className="source-dropdown"
                       value={current.ideaId}
-                      onChange={(e) => {
-                        updateContent(current.id, { ideaId: e.target.value });
+                      onChange={(value) => {
+                        updateContent(current.id, { ideaId: value });
                         notify("Source idea updated.");
                       }}
-                    >
-                      {data.ideas.map((i) => (
-                        <option value={i.id} key={i.id}>
-                          {i.code} · {i.title}
-                        </option>
-                      ))}
-                    </select>
+                      options={data.ideas.map((i) => ({
+                        value: i.id,
+                        label: `${i.code} · ${i.title}`,
+                      }))}
+                    />
                   </Field>
                 </div>
                 <button
@@ -1561,7 +1561,20 @@ export default function App() {
             </Field>
             <Field label="Avatar background">
               <div className="avatar-colors">
-                {["#efd7af", "#d8c4eb", "#c8dfd8", "#ffd16a"].map((color) => (
+                {[
+                  "#efd7af",
+                  "#d8c4eb",
+                  "#c8dfd8",
+                  "#ffd16a",
+                  "#f2bda9",
+                  "#bad5ee",
+                  "#e8b8cd",
+                  "#b8d8a6",
+                  "#f7e4a4",
+                  "#c5c7ef",
+                  "#b7dfdc",
+                  "#e8c9b0",
+                ].map((color) => (
                   <button
                     key={color}
                     aria-label={`Choose background ${color}`}
@@ -1611,21 +1624,6 @@ export default function App() {
             </div>
           </Modal>
         )}
-        {dragging &&
-          createPortal(
-            <div
-              className="calendar-drag-preview calendar-item"
-              style={{
-                left: dragging.x,
-                top: dragging.y,
-                width: dragging.width,
-              }}
-              aria-hidden="true"
-            >
-              <CalendarCardBody content={dragging.content} />
-            </div>,
-            document.body,
-          )}
         {toast &&
           createPortal(
             <div className="toast" role="status">

@@ -3270,29 +3270,6 @@ input[type="checkbox"]:focus-visible {
 .content-actions {
   align-self: center;
 }
-.calendar-item.dragging-source {
-  opacity: 0.35;
-}
-.calendar-drag-preview {
-  position: fixed;
-  z-index: 200;
-  margin: 0;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: auto;
-  background: #fff;
-  border: 1px solid #986ac1;
-  border-radius: 10px;
-  box-shadow: 0 10px 25px #3b2d482b;
-  opacity: 0.97;
-  pointer-events: none;
-}
-.calendar-drag-preview .cover {
-  width: 100%;
-  height: 70px;
-}
 .dashboard-grid .compact-row {
   margin-top: 9px;
   padding: 12px 14px;
@@ -3322,7 +3299,7 @@ input[type="checkbox"]:focus-visible {
   border-top: 1px solid #eee6dd;
 }
 .wordmark span {
-  margin-top: 11px;
+  margin-top: 17px;
 }
 .dashboard-grid > .panel:first-child {
   display: flex;
@@ -3383,7 +3360,18 @@ input[type="checkbox"]:focus-visible {
     min-width: 0;
   }
   .content-row .content-info > div {
-    gap: 5px;
+    gap: 4px;
+  }
+  .content-row .id-chip,
+  .content-row .format-chip,
+  .content-row .status {
+    font-size: 8px;
+    padding: 3px 5px;
+    line-height: 1.25;
+  }
+  .content-row .id-chip svg {
+    width: 9px;
+    height: 9px;
   }
   .content-row .status-inline {
     flex-basis: 100%;
@@ -3400,5 +3388,124 @@ input[type="checkbox"]:focus-visible {
     grid-row: 2;
     margin: 0;
     width: 100%;
+  }
+}
+
+.filter-options-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e9dfeb;
+  padding-bottom: 10px;
+  font-size: 11px;
+  color: #74677d;
+}
+.filter-options-head button {
+  color: #76509c;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.filter-options-head button:hover {
+  color: #a05342;
+  text-decoration: underline;
+}
+.avatar-colors {
+  flex-wrap: wrap;
+  max-width: 290px;
+}
+.dropdown {
+  position: relative;
+  min-width: 118px;
+  font-size: 12px;
+}
+.dropdown summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid #ded8df;
+  border-radius: 10px;
+  background: #fffaf5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dropdown summary::-webkit-details-marker {
+  display: none;
+}
+.dropdown summary::after {
+  content: "";
+  position: absolute;
+  right: 15px;
+  top: 15px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid #705a7e;
+  border-bottom: 1.5px solid #705a7e;
+  transform: rotate(45deg);
+}
+.dropdown[open] summary {
+  border-color: #b994d6;
+  background: #f2eaf8;
+}
+.dropdown[open] summary::after {
+  transform: rotate(225deg);
+  top: 18px;
+}
+.dropdown-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 30;
+  padding: 6px;
+  border: 1px solid #e1d6e9;
+  border-radius: 12px;
+  background: #fffaf5;
+  box-shadow: 0 10px 30px #5b3b781a;
+}
+.source-dropdown .dropdown-options {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.dropdown-options button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  text-align: left;
+  white-space: nowrap;
+}
+.dropdown-options button:hover,
+.dropdown-options button[aria-selected="true"] {
+  background: #eee4f7;
+  color: #69438f;
+}
+.list-toolbar > .dropdown {
+  width: 130px;
+  flex: 0 0 130px;
+}
+.week-picker .dropdown:first-child {
+  min-width: 76px;
+}
+.week-picker .dropdown:nth-child(2) {
+  min-width: 130px;
+}
+.hero {
+  overflow: hidden;
+}
+.hero:has(.dropdown[open]) {
+  z-index: 20;
+  overflow: visible;
+}
+@media (max-width: 560px) {
+  .list-toolbar > .dropdown {
+    width: 120px;
+    flex-basis: 120px;
+  }
+  .week-picker .dropdown:nth-child(2) {
+    flex: 1;
   }
 }

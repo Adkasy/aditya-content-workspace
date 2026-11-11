@@ -1,4 +1,5 @@
 import { addDays, mondayOf, dateKey } from "../lib/model.js";
+import Dropdown from "./Dropdown.jsx";
 export default function WeekPicker({ value, onChange }) {
   const year = Number(value.slice(0, 4));
   const start = mondayOf(`${year}-01-01`);
@@ -16,29 +17,24 @@ export default function WeekPicker({ value, onChange }) {
     });
   return (
     <div className="week-picker">
-      <select
-        aria-label="Calendar year"
-        value={year}
-        onChange={(e) => onChange(mondayOf(`${e.target.value}-01-07`))}
-      >
-        {Array.from(
+      <Dropdown
+        label="Calendar year"
+        value={String(year)}
+        onChange={(selected) => onChange(mondayOf(`${selected}-01-07`))}
+        options={Array.from(
           { length: 21 },
           (_, n) => Number(dateKey().slice(0, 4)) - 10 + n,
-        ).map((y) => (
-          <option key={y}>{y}</option>
-        ))}
-      </select>
-      <select
-        aria-label="Choose week"
+        ).map((y) => ({ value: String(y), label: String(y) }))}
+      />
+      <Dropdown
+        label="Choose week"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {[...new Set([value, ...weeks])].sort().map((w) => (
-          <option key={w} value={w}>
-            {fmt(w)} – {fmt(addDays(w, 6))}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={[...new Set([value, ...weeks])].sort().map((w) => ({
+          value: w,
+          label: `${fmt(w)} – ${fmt(addDays(w, 6))}`,
+        }))}
+      />
       <button className="btn" onClick={() => onChange(mondayOf())}>
         This week
       </button>
