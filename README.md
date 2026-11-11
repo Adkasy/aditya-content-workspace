@@ -33,13 +33,11 @@ New workspaces start with an empty Idea Bank and Content Plan.
 
 Production URL: [aditya-content-workspace.vercel.app](https://aditya-content-workspace.vercel.app). The GitHub `main` branch is connected to the Vercel project; the Supabase database migrations have been applied to project `pcewucutljquhbhzwhsx`.
 
-Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Sign up with email and password, confirm email if prompted, then sign in on each device. Each account has a private workspace in Supabase. A browser-local recovery copy is kept, but cloud sync needs an internet connection; a failed save is shown in the app. Edits from another device appear after a reload. Concurrent edits on two devices are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears.
+Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. There is no login screen. The workspace uses a private link: open it once on each device, then the browser remembers it and the root URL opens the home screen directly. Profile has **Copy private link** for connecting another device. Anyone who has the link can read and edit the workspace; keep it private. Clearing browser data removes that device's saved link, so open the private link again.
 
-Password recovery uses Supabase Auth email links. In [Auth URL Configuration](https://supabase.com/dashboard/project/pcewucutljquhbhzwhsx/auth/url-configuration), set **Site URL** to `https://aditya-content-workspace.vercel.app` and add `https://aditya-content-workspace.vercel.app/?reset=1` to **Redirect URLs**. These settings are required for reset links to return to the app. The account settings modal keeps Sign out separate from the cloud backup panel.
+Supabase stores the shared workspace as one JSON snapshot (maximum 20 MB). A browser-local recovery copy is kept, but cloud sync needs an internet connection; failed saves are shown in the app. Edits from another device appear after a reload. Concurrent edits are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears. The user's previous local data was intentionally not imported because the Idea Bank and Content Plan were reset to empty.
 
-The old localhost workspace does not transfer automatically because browser storage is tied to its origin. In the old app, open Settings and **Export backup JSON**. In the deployed app, sign in, open Settings, then **Import backup**. Import replaces the current cloud workspace.
-
-For Vercel, import the GitHub repository as a Vite project, with root directory `./`, build command `npm run build`, and output directory `dist`. Add the two `VITE_*` values from `.env.example` as Production environment variables. Do not add a service-role key to browser variables. The database schema is in `supabase/migrations/`; deploy it with Supabase migrations before using the app. Configure the deployed Vercel domain in Supabase Auth URL settings for signup confirmation links.
+For Vercel, import the GitHub repository as a Vite project, with root directory `./`, build command `npm run build`, and output directory `dist`. Add the two `VITE_*` values from `.env.example` as Production environment variables. Do not add a service-role key to browser variables. The database schema is in `supabase/migrations/`; deploy it with Supabase migrations before using the app.
 
 With no Supabase variables, local development remains in IndexedDB preview mode. Production deliberately shows a setup error instead of presenting a local-only workspace as synced.
 
@@ -54,7 +52,8 @@ src/App.jsx                  Views, forms, dashboard and local state
 src/components/Modal.jsx     Native dialog / focus management
 src/components/ScriptEditor.jsx  Tiptap editor and script versions
 src/lib/model.js             IDs, summary, metrics and validation
-src/lib/storage.js           Supabase sync, local backup and thumbnails
+src/lib/storage.js           Private-link Supabase sync, local backup and thumbnails
+src/components/WorkspaceGate.jsx  One-time device connection
 src/lib/supabase.js          Supabase client configuration
 supabase/migrations/         Database schema and access policies
 src/styles.css              Tailwind import and product styles
@@ -63,7 +62,7 @@ tests/model.test.js         Business rule tests
 
 ## Future SaaS work
 
-The current personal version stores each account's workspace as a JSON snapshot (maximum 20 MB), including WebP thumbnails. For a product sold to other creators, split ideas/content/scripts into tables, move images to private Supabase Storage, add account administration, and test multi-user isolation and conflict handling. Billing, team invitations, automated social publishing, and Drive synchronization are outside this version. Vercel Hobby is for personal, noncommercial use; review the plan before selling the product.
+The current personal version stores one link-protected workspace as a JSON snapshot, including WebP thumbnails. For a product sold to other creators, add accounts and memberships, split ideas/content/scripts into tables, move images to private Supabase Storage, and test multi-user isolation and conflict handling. Billing, team invitations, automated social publishing, and Drive synchronization are outside this version. Vercel Hobby is for personal, noncommercial use; review the plan before selling the product.
 
 ## Design references / implementation docs
 

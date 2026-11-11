@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudOff,
-  LogOut,
+  Cloud,
+  Link2,
   CheckCircle2,
   AlertCircle,
   Sparkles,
@@ -56,7 +57,7 @@ import {
   validateBackup,
 } from "./lib/model.js";
 import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
-import { supabase } from "./lib/supabase.js";
+import { cloudConfigured } from "./lib/supabase.js";
 
 const fmt = (d) =>
   d
@@ -95,6 +96,14 @@ function Status({ value }) {
     </span>
   );
 }
+function PlanViewSwitch({ calendar, onChange, className = "" }) {
+  return (
+    <div className={`segmented ${className}`} role="group" aria-label="Content plan view">
+      <button type="button" className={!calendar ? "selected" : ""} aria-pressed={!calendar} onClick={() => onChange(false)}>List</button>
+      <button type="button" className={calendar ? "selected" : ""} aria-pressed={calendar} onClick={() => onChange(true)}>Calendar</button>
+    </div>
+  );
+}
 function Cover({ content, index = 0, large = false }) {
   const Icon = icons[index % 4];
   return content?.thumbnail ? (
@@ -124,7 +133,7 @@ function CalendarCardBody({ content, coverIndex }) {
   );
 }
 
-export default function App({ cloudUser = null }) {
+export default function App({ accessToken = "" }) {
   const [data, setData] = useState(null),
     [view, setView] = useState("dashboard"),
     [modal, setModal] = useState(null),
@@ -154,23 +163,19 @@ export default function App({ cloudUser = null }) {
   };
   useEffect(() => {
     let alive = true;
-    loadWorkspace(cloudUser?.id)
+    loadWorkspace(accessToken)
       .then((saved) => {
         if (alive) {
           skipInitialSave.current = Boolean(saved);
           setData(saved || seed());
         }
       })
-      .catch(() =>
-        setLoadError(
-          "Browser storage is unavailable. Enable site storage and try again.",
-        ),
-      );
+      .catch((error) => setLoadError(error.message || "Could not open the workspace."));
     return () => {
       alive = false;
       clearTimeout(toastTimer.current);
     };
-  }, [cloudUser?.id]);
+  }, [accessToken]);
   useEffect(() => {
     if (!data) return;
     if (skipInitialSave.current) {
@@ -187,7 +192,7 @@ export default function App({ cloudUser = null }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(
       () =>
-        saveWorkspace(data, cloudUser?.id)
+        saveWorkspace(data, accessToken)
           .then(() => {
             if (n === generation.current) {
               setSaveState("saved");
@@ -198,7 +203,7 @@ export default function App({ cloudUser = null }) {
       350,
     );
     return () => clearTimeout(timer.current);
-  }, [data, cloudUser?.id]);
+  }, [data, accessToken]);
   useEffect(() => {
     const guard = (e) => {
       if (saveState === "saving" || saveState === "error") {
@@ -247,7 +252,7 @@ export default function App({ cloudUser = null }) {
             contents: data.contents.filter((c) => !ids.includes(c.id)),
           };
     try {
-      await saveWorkspace(next, cloudUser?.id);
+      await saveWorkspace(next, accessToken);
       setData(next);
       setSelected([]);
       setModal(null);
@@ -295,9 +300,12 @@ export default function App({ cloudUser = null }) {
   }
   if (loadError)
     return (
-      <main className="p-12">
-        <h1>Storage unavailable</h1>
+      <main className="connect-page">
+        <div className="connect-card">
+        <h1>Could not open workspace</h1>
         <p>{loadError}</p>
+        {accessToken && <button className="btn" onClick={() => { window.localStorage.removeItem("aditya-private-workspace-token"); window.location.assign("/"); }}>Use another private link</button>}
+        </div>
       </main>
     );
   if (!data) return <main className="p-12">Opening workspace…</main>;
@@ -349,7 +357,7 @@ export default function App({ cloudUser = null }) {
     }
     clearTimeout(timer.current);
     try {
-      await saveWorkspace(data, cloudUser?.id);
+      await saveWorkspace(data, accessToken);
       setSaveState("saved");
       setSaveError("");
       notify("Changes saved.");
@@ -399,7 +407,7 @@ export default function App({ cloudUser = null }) {
       value={{
         type: modal?.type,
         status: saveState,
-        cloud: Boolean(cloudUser),
+        cloud: cloudConfigured,
         save: saveNow,
         back: ["script", "upload"].includes(modal?.type)
           ? () => setModal({ type: "content", id: modal.id })
@@ -474,7 +482,7 @@ export default function App({ cloudUser = null }) {
         </aside>
         <main className="main">
           <div className="page">
-            <div className="page-heading">
+            <div className={`page-heading ${view === "plan" ? "plan-heading" : ""}`}>
               <div>
                 <h1>
                   {view === "dashboard"
@@ -500,6 +508,7 @@ export default function App({ cloudUser = null }) {
                 <Plus size={17} />
                 {view === "plan" ? "Plan content" : "Add idea"}
               </button>
+              {view === "plan" && <PlanViewSwitch calendar={calendar} onChange={setCalendar} className="mobile-plan-switch" />}
             </div>
             {view === "dashboard" && (
               <>
@@ -837,10 +846,6 @@ export default function App({ cloudUser = null }) {
                       </article>
                     ))}
                 </div>
-                <p className="footnote">
-                  Four initial topics come from earlier discussions. Angles,
-                  concepts, and scripts are not confirmed as final.
-                </p>
               </>
             )}
             {view === "plan" && (
@@ -918,20 +923,7 @@ export default function App({ cloudUser = null }) {
                       ]}
                     />
                   )}
-                  <div className="segmented">
-                    <button
-                      className={!calendar ? "selected" : ""}
-                      onClick={() => setCalendar(false)}
-                    >
-                      List
-                    </button>
-                    <button
-                      className={calendar ? "selected" : ""}
-                      onClick={() => setCalendar(true)}
-                    >
-                      Calendar
-                    </button>
-                  </div>
+                  <PlanViewSwitch calendar={calendar} onChange={setCalendar} className="desktop-plan-switch" />
                 </div>
                 <SelectionBar
                   selected={selected}
@@ -1124,7 +1116,7 @@ export default function App({ cloudUser = null }) {
               <span>ADITYA / CONTENT WORKSPACE</span>
               <span role="status">
                 {saveState === "saved"
-                  ? cloudUser ? "✓ Synced to cloud" : "✓ Saved in this browser"
+                  ? cloudConfigured ? "✓ Synced to cloud" : "✓ Saved in this browser"
                   : saveState === "saving"
                     ? "Saving…"
                     : saveError || "Save failed — export a backup before closing"}
@@ -1160,7 +1152,7 @@ export default function App({ cloudUser = null }) {
                 const next = { ...data, ideas: [...data.ideas, i] };
                 clearTimeout(timer.current);
                 try {
-                  await saveWorkspace(next, cloudUser?.id);
+                  await saveWorkspace(next, accessToken);
                   setData(next);
                   setModal(null);
                   notify("Idea saved.");
@@ -1668,11 +1660,11 @@ export default function App({ cloudUser = null }) {
               />
             </Field>
             <div className="summary">
-              <CloudOff size={23} />
-              <h3 className="mt-3">{cloudUser ? "Cloud sync is on" : "Data stays in this browser"}</h3>
+              {cloudConfigured ? <Cloud size={23} /> : <CloudOff size={23} />}
+              <h3 className="mt-3">{cloudConfigured ? "Cloud sync is on" : "Data stays in this browser"}</h3>
               <p className="text-sm mt-2 mb-4">
-                {cloudUser
-                  ? `Signed in as ${cloudUser.email}. Changes sync to your devices after they are saved. Export a backup before replacing or deleting records.`
+                {cloudConfigured
+                  ? "Changes sync through your private workspace link. Export a backup before replacing or deleting records."
                   : "Local preview mode. Export a backup to move data to your cloud workspace."}
               </p>
               <button className="btn" onClick={exportBackup}>
@@ -1688,11 +1680,13 @@ export default function App({ cloudUser = null }) {
                 notify={notify}
               />
             </div>
-            {cloudUser && (
-              <div className="account-actions">
-                <button className="btn account-signout" onClick={async () => { if (await saveNow()) await supabase.auth.signOut(); }}>
-                  <LogOut size={16} />
-                  Sign out
+            {cloudConfigured && accessToken && (
+              <div className="private-link-card">
+                <h3>Open on another device</h3>
+                <p>Copy this private link and open it once on your phone or tablet. Keep it to yourself: anyone with the link can edit this workspace.</p>
+                <button className="btn" onClick={() => copy(`${window.location.origin}/#workspace=${accessToken}`)}>
+                  <Link2 size={16} />
+                  Copy private link
                 </button>
               </div>
             )}

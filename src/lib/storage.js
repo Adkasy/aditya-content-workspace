@@ -8,33 +8,32 @@ const db = openDB("aditya-content-workspace", 1, {
 });
 const revisions = new Map();
 const queues = new Map();
-const localKey = (userId) => (userId ? `cloud:${userId}` : "current");
 
-export async function loadWorkspace(userId) {
-  if (!userId) return migrateWorkspace(await (await db).get("workspace", "current"));
-  const { data, error } = await supabase
-    .from("workspace_snapshots")
-    .select("snapshot, revision")
-    .eq("owner_id", userId)
-    .maybeSingle();
+export async function loadWorkspace(accessToken) {
+  if (!supabase) return migrateWorkspace(await (await db).get("workspace", "current"));
+  const { data, error } = await supabase.rpc("get_shared_workspace", {
+    access_token: accessToken,
+  }).maybeSingle();
   if (error) throw error;
-  revisions.set(userId, data?.revision ?? 0);
-  return migrateWorkspace(data?.snapshot);
+  if (!data) throw Error("Private workspace link is invalid. Open the link again or choose another one.");
+  revisions.set(accessToken, data.revision);
+  return migrateWorkspace(data.snapshot);
 }
 
-export async function saveWorkspace(value, userId) {
-  await (await db).put("workspace", value, localKey(userId));
-  if (!userId) return;
-  const previous = queues.get(userId) || Promise.resolve();
+export async function saveWorkspace(value, accessToken) {
+  await (await db).put("workspace", value, "current");
+  if (!supabase) return;
+  const previous = queues.get(accessToken) || Promise.resolve();
   const task = previous.catch(() => {}).then(async () => {
-    const { data, error } = await supabase.rpc("save_workspace_snapshot", {
-      expected_revision: revisions.get(userId) ?? 0,
+    const { data, error } = await supabase.rpc("save_shared_workspace", {
+      access_token: accessToken,
+      expected_revision: revisions.get(accessToken) ?? 0,
       new_snapshot: value,
     });
     if (error) throw error;
-    revisions.set(userId, data);
+    revisions.set(accessToken, data);
   });
-  queues.set(userId, task);
+  queues.set(accessToken, task);
   return task;
 }
 export async function makeThumbnail(file) {

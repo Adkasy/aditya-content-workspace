@@ -1,19 +1,16 @@
 @import "tailwindcss";
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 85% 15%, #ffe6a0, transparent 28%), #f9f7ef; }
-.auth-card { width: min(100%, 420px); padding: 32px; border: 1px solid #e9e2d4; border-radius: 20px; background: #fffdf8; box-shadow: 0 16px 48px #34271d12; }
-.auth-card h1 { margin: 12px 0 8px; }
-.auth-card > p:not(.eyebrow) { color: #77766d; font-size: 14px; margin-bottom: 22px; }
-.auth-card form { display: grid; gap: 16px; }
-.auth-card .field { display: grid; gap: 7px; }
-.auth-card .btn { justify-content: center; margin-top: 5px; }
-.auth-card > .text-link { margin-top: 19px; }
-.auth-card .auth-message { margin: 15px 0 0; color: #9a4f35; }
-.auth-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
-.auth-links .text-link { font-size: 12px; }
-.account-actions { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8e2d8; }
-.account-signout { background: #fff; border-color: #e1d7d1; color: #76534b; }
-.account-signout:hover { background: #fff2ef; border-color: #d6aa9b; color: #8e453a; }
-.auth-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; background: #ffbf50; color: #4b2c11; font-size: 22px; margin-bottom: 20px; }
+.connect-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 85% 15%, #ffe6a0, transparent 28%), #f9f7ef; }
+.connect-card { width: min(100%, 420px); padding: 32px; border: 1px solid #e9e2d4; border-radius: 20px; background: #fffdf8; box-shadow: 0 16px 48px #34271d12; }
+.connect-card h1 { margin: 12px 0 8px; }
+.connect-card > p:not(.eyebrow) { color: #77766d; font-size: 14px; margin-bottom: 22px; line-height: 1.6; }
+.connect-card form { display: grid; gap: 16px; }
+.connect-card .field { display: grid; gap: 7px; }
+.connect-card .btn { justify-content: center; margin-top: 5px; }
+.connect-error { margin: 15px 0 0; color: #9a4f35; font-size: 13px; }
+.connect-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; background: #ffbf50; color: #4b2c11; margin-bottom: 20px; }
+.private-link-card { margin-top: 16px; padding: 17px; border: 1px solid #e5ded3; border-radius: 12px; background: #fff; }
+.private-link-card h3 { font-size: 15px; }
+.private-link-card p { margin: 8px 0 14px; color: #77766d; font-size: 12px; line-height: 1.6; }
 @theme {
   --font-sans: "Segoe UI", "Arial", sans-serif;
 }
@@ -3594,11 +3591,7 @@ input[type="checkbox"]:focus-visible {
   }
 }
 
-/* Account entry and compact dashboard controls */
-.password-field { position: relative; }
-.password-field input { display: block; width: 100%; padding-right: 48px; }
-.password-field button { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: #766d78; }
-.password-field button:hover { background: #f2eaf8; color: #68468a; }
+/* Compact dashboard controls */
 .profile-label-mobile { display: none; }
 @media (max-width: 800px) {
   .sidebar { position: relative; }
@@ -3628,4 +3621,15 @@ input[type="checkbox"]:focus-visible {
   .hero .week-picker .btn { grid-column: 1 / -1; }
   .sidebar nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sidebar nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 3px; font-size: 10px; white-space: nowrap; }
+}
+.mobile-plan-switch { display: none; }
+@media (max-width: 800px) {
+  .plan-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 10px; }
+  .plan-heading > div:first-child { grid-column: 1 / -1; }
+  .plan-heading > .btn { grid-column: 1; justify-self: start; margin: 0; }
+  .plan-heading .mobile-plan-switch { display: flex; grid-column: 2; justify-self: end; margin: 0; }
+  .list-toolbar .desktop-plan-switch { display: none; }
+}
+@media (max-width: 360px) {
+  .plan-heading .mobile-plan-switch button { padding-inline: 8px; }
 }
