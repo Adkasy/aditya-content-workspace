@@ -55,6 +55,7 @@ import {
   validateBackup,
 } from "./lib/model.js";
 import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
+import { supabase } from "./lib/supabase.js";
 
 const fmt = (d) =>
   d
@@ -122,7 +123,7 @@ function CalendarCardBody({ content, coverIndex }) {
   );
 }
 
-export default function App() {
+export default function App({ cloudUser = null }) {
   const [data, setData] = useState(null),
     [view, setView] = useState("dashboard"),
     [modal, setModal] = useState(null),
@@ -135,9 +136,11 @@ export default function App() {
     [calendar, setCalendar] = useState(false),
     [saveState, setSaveState] = useState("loading"),
     [toast, setToast] = useState(""),
-    [loadError, setLoadError] = useState("");
+    [loadError, setLoadError] = useState(""),
+    [saveError, setSaveError] = useState("");
   const timer = useRef(),
     generation = useRef(0),
+    skipInitialSave = useRef(false),
     toastTimer = useRef(),
     dragCleanup = useRef(null),
     suppressCalendarClick = useRef(false);
@@ -150,9 +153,12 @@ export default function App() {
   };
   useEffect(() => {
     let alive = true;
-    loadWorkspace()
+    loadWorkspace(cloudUser?.id)
       .then((saved) => {
-        if (alive) setData(saved || seed());
+        if (alive) {
+          skipInitialSave.current = Boolean(saved);
+          setData(saved || seed());
+        }
       })
       .catch(() =>
         setLoadError(
@@ -163,9 +169,14 @@ export default function App() {
       alive = false;
       clearTimeout(toastTimer.current);
     };
-  }, []);
+  }, [cloudUser?.id]);
   useEffect(() => {
     if (!data) return;
+    if (skipInitialSave.current) {
+      skipInitialSave.current = false;
+      setSaveState("saved");
+      return;
+    }
     if (!data.workspaceName.trim()) {
       setSaveState("error");
       return;
@@ -175,15 +186,18 @@ export default function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(
       () =>
-        saveWorkspace(data)
+        saveWorkspace(data, cloudUser?.id)
           .then(() => {
-            if (n === generation.current) setSaveState("saved");
+            if (n === generation.current) {
+              setSaveState("saved");
+              setSaveError("");
+            }
           })
-          .catch(() => setSaveState("error")),
+          .catch((error) => { setSaveState("error"); setSaveError(error.message); }),
       350,
     );
     return () => clearTimeout(timer.current);
-  }, [data]);
+  }, [data, cloudUser?.id]);
   useEffect(() => {
     const guard = (e) => {
       if (saveState === "saving" || saveState === "error") {
@@ -232,7 +246,7 @@ export default function App() {
             contents: data.contents.filter((c) => !ids.includes(c.id)),
           };
     try {
-      await saveWorkspace(next);
+      await saveWorkspace(next, cloudUser?.id);
       setData(next);
       setSelected([]);
       setModal(null);
@@ -334,12 +348,14 @@ export default function App() {
     }
     clearTimeout(timer.current);
     try {
-      await saveWorkspace(data);
+      await saveWorkspace(data, cloudUser?.id);
       setSaveState("saved");
+      setSaveError("");
       notify("Changes saved.");
       return true;
-    } catch {
+    } catch (error) {
       setSaveState("error");
+      setSaveError(error.message);
       notify("Save failed. This dialog will stay open.");
       return false;
     }
@@ -382,6 +398,7 @@ export default function App() {
       value={{
         type: modal?.type,
         status: saveState,
+        cloud: Boolean(cloudUser),
         save: saveNow,
         back: ["script", "upload"].includes(modal?.type)
           ? () => setModal({ type: "content", id: modal.id })
@@ -1104,10 +1121,10 @@ export default function App() {
               <span>ADITYA / CONTENT WORKSPACE</span>
               <span role="status">
                 {saveState === "saved"
-                  ? "✓ Saved in this browser"
+                  ? cloudUser ? "✓ Synced to cloud" : "✓ Saved in this browser"
                   : saveState === "saving"
                     ? "Saving…"
-                    : "Save failed — export a backup before closing"}
+                    : saveError || "Save failed — export a backup before closing"}
               </span>
             </footer>
             {saveState === "error" && (
@@ -1140,7 +1157,7 @@ export default function App() {
                 const next = { ...data, ideas: [...data.ideas, i] };
                 clearTimeout(timer.current);
                 try {
-                  await saveWorkspace(next);
+                  await saveWorkspace(next, cloudUser?.id);
                   setData(next);
                   setModal(null);
                   notify("Idea saved.");
@@ -1561,7 +1578,7 @@ export default function App() {
             onClose={() => setModal(null)}
           >
             <p className="delete-copy">
-              This removes the selected records from this browser.{" "}
+              This removes the selected records from this workspace.{" "}
               {modal.kind === "idea" &&
                 `${data.contents.filter((c) => modal.ids.includes(c.ideaId)).length} linked posts will also be deleted.`}{" "}
               Export a backup first if you may need them later.
@@ -1649,10 +1666,11 @@ export default function App() {
             </Field>
             <div className="summary">
               <CloudOff size={23} />
-              <h3 className="mt-3">Data stays in this browser</h3>
+              <h3 className="mt-3">{cloudUser ? "Cloud sync is on" : "Data stays in this browser"}</h3>
               <p className="text-sm mt-2 mb-4">
-                Not connected to Supabase. Data stays on this browser and may be
-                lost if site storage is cleared. Export a backup to keep a copy.
+                {cloudUser
+                  ? `Signed in as ${cloudUser.email}. Changes sync to your devices after they are saved. Export a backup before replacing or deleting records.`
+                  : "Local preview mode. Export a backup to move data to your cloud workspace."}
               </p>
               <button className="btn" onClick={exportBackup}>
                 <Download size={16} />
@@ -1666,6 +1684,7 @@ export default function App() {
                 }}
                 notify={notify}
               />
+              {cloudUser && <button className="btn mt-4" onClick={async () => { if (await saveNow()) await supabase.auth.signOut(); }}>Sign out</button>}
             </div>
           </Modal>
         )}

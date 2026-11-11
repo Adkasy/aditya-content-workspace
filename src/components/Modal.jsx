@@ -119,7 +119,7 @@ export default function Modal({
         ) : (
           <span role="status">
             {ctx.status === "saved"
-              ? "✓ Saved in this browser"
+              ? ctx.cloud ? "✓ Synced to cloud" : "✓ Saved in this browser"
               : ctx.status === "error"
                 ? "Save failed. Please try again."
                 : "Saving changes…"}

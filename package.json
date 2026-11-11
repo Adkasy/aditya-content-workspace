@@ -12,6 +12,7 @@
     "format": "prettier --write src tests e2e *.js *.json *.html README.md"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
     "@tiptap/core": "^3.33.0",
     "@tiptap/markdown": "^3.33.0",
     "@tiptap/pm": "^3.0.0",

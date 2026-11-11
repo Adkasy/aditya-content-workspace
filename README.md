@@ -29,9 +29,15 @@ npm run preview
 
 The four starting ideas are **Michelin Guide, Godzilla, Underdog Effect, Kota & Emosi**. Their angle, concept, and references are intentionally blank. There are no fabricated final scripts or completed videos.
 
-## Current persistence: local only
+## Cloud sync and deployment
 
-This version uses IndexedDB in the current browser origin. The UI shows saving status in modal footers. It is **not connected to Supabase**, has no login, and does not sync across devices. Clearing browser data removes the local workspace; export backups before doing so. A different development port is a different storage origin. Private browsing may discard data on close.
+Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Sign up with email and password, confirm email if prompted, then sign in on each device. Each account has a private workspace in Supabase. A browser-local recovery copy is kept, but cloud sync needs an internet connection; a failed save is shown in the app. Edits from another device appear after a reload. Concurrent edits on two devices are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears.
+
+The old localhost workspace does not transfer automatically because browser storage is tied to its origin. In the old app, open Settings and **Export backup JSON**. In the deployed app, sign in, open Settings, then **Import backup**. Import replaces the current cloud workspace.
+
+For Vercel, import the GitHub repository as a Vite project, with root directory `./`, build command `npm run build`, and output directory `dist`. Add the two `VITE_*` values from `.env.example` as Production environment variables. Do not add a service-role key to browser variables. The database schema is in `supabase/migrations/`; deploy it with Supabase migrations before using the app. Configure the deployed Vercel domain in Supabase Auth URL settings for signup confirmation links.
+
+With no Supabase variables, local development remains in IndexedDB preview mode. Production deliberately shows a setup error instead of presenting a local-only workspace as synced.
 
 Thumbnail uploads accept JPEG/PNG/WebP up to 10 MB, are converted to WebP at up to 1920 px, and retain aspect ratio. The small cover is cropped visually. Keep the original image externally when full original resolution is required. Large footage and videos stay in Google Drive.
 
@@ -44,18 +50,16 @@ src/App.jsx                  Views, forms, dashboard and local state
 src/components/Modal.jsx     Native dialog / focus management
 src/components/ScriptEditor.jsx  Tiptap editor and script versions
 src/lib/model.js             IDs, summary, metrics and validation
-src/lib/storage.js           IndexedDB adapter and thumbnail handling
+src/lib/storage.js           Supabase sync, local backup and thumbnails
+src/lib/supabase.js          Supabase client configuration
+supabase/migrations/         Database schema and access policies
 src/styles.css              Tailwind import and product styles
 tests/model.test.js         Business rule tests
 ```
 
-## Later: Supabase and Vercel
+## Future SaaS work
 
-No cloud project or deployment is created by this repository. Import the GitHub repository into Vercel as a Vite application when ready: build `npm run build`, output `dist`. Vercel Hobby eligibility depends on its current personal/noncommercial terms.
-
-Before enabling cloud persistence, add Supabase Auth, workspace memberships and row-level security to every table, private thumbnail storage with access policies, and a migration from the local workspace. Suggested tables: `workspaces`, `workspace_members`, `ideas`, `contents`, `script_versions`, `content_assets`. Scope uniqueness of display IDs to the workspace; use UUIDs as keys. Store images in Storage and video URLs in content assets. Never place Supabase service-role keys in browser code, Git, or `VITE_*` variables.
-
-Keep this initial local adapter separate from the future cloud adapter. Test isolation between two users before calling the product SaaS-ready. Billing, team invitations, automated social publishing, and Drive synchronization are outside this version.
+The current personal version stores each account's workspace as a JSON snapshot (maximum 20 MB), including WebP thumbnails. For a product sold to other creators, split ideas/content/scripts into tables, move images to private Supabase Storage, add account administration, and test multi-user isolation and conflict handling. Billing, team invitations, automated social publishing, and Drive synchronization are outside this version. Vercel Hobby is for personal, noncommercial use; review the plan before selling the product.
 
 ## Design references / implementation docs
 
@@ -70,7 +74,7 @@ Video and Carousel formats share one content record per post. Carousel supports 
 
 All modals include Save & close. Outside click, Escape and X save existing records before closing; new unsaved ideas offer Save, Discard or Continue editing. Nested content screens have a Back action. Calendar cards can be dragged to change release date while retaining time, with Undo. On touch devices edit the date in the content detail. Calendar and dashboard share a week/year picker; Today uses WIB.
 
-Status checkboxes combine with OR within the status group, and AND with search/schedule filters. Workspace names are capped at 24 characters. Layout uses full available width, stable scrollbar space, and mobile agenda view. The app remains local-only; no Supabase or Vercel connection is implied.
+Status checkboxes combine with OR within the status group, and AND with search/schedule filters. Workspace names are capped at 24 characters. Layout uses full available width, stable scrollbar space, and mobile agenda view.
 
 The dashboard uses a lightweight CSS storyboard illustration. Six avatar options use `public/avatars-v2.png` in a 3×2 contact sheet. The earlier generated `public/creator-hero.png` remains in the repository but is not displayed.
 
