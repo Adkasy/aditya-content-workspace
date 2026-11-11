@@ -35,7 +35,7 @@ This version uses IndexedDB in the current browser origin. The UI shows saving s
 
 Thumbnail uploads accept JPEG/PNG/WebP up to 10 MB, are converted to WebP at up to 1920 px, and retain aspect ratio. The small cover is cropped visually. Keep the original image externally when full original resolution is required. Large footage and videos stay in Google Drive.
 
-Switching to `Ready` or `Published` supplies an actual completion date if blank. `Published` supplies an actual publication date if blank; both can be corrected manually. Charts use these actual dates, never target release dates. Returning from Published to another status clears the publication date; completed-production history remains. Earlier Indonesian status values migrate on load and backup import.
+Switching to `Ready` or `Published` supplies an actual completion date if blank. `Published` supplies an actual publication date if blank; both can be corrected manually. Charts use these actual dates and count posts currently in Ready or Published, so moving a post back to an earlier stage updates the chart immediately. Completion dates remain editable; returning from Published clears its publication date. Earlier Indonesian status values migrate on load and backup import.
 
 ## Project map
 

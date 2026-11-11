@@ -80,7 +80,7 @@ export default function Modal({
         e.preventDefault();
         close();
       }}
-      className={`modal ${wide ? "wide" : ""} ${ctx.type === "script" ? "script-modal" : ""}`}
+      className={`modal ${wide ? "wide" : ""} ${ctx.type === "script" ? "script-modal" : ""} ${ctx.type === "newPlan" ? "idea-picker-modal" : ""}`}
     >
       <header className="modal-head">
         {ctx.back && (

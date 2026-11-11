@@ -320,7 +320,7 @@ export default function App() {
     try {
       await saveWorkspace(data);
       setSaveState("saved");
-      notify("Changes saved.", 1200);
+      notify("Changes saved.", 500);
       return true;
     } catch {
       setSaveState("error");
@@ -555,6 +555,10 @@ export default function App() {
                         Published
                       </span>
                     </div>
+                    <p className="chart-help">
+                      Bars use actual dates for posts currently Ready or
+                      Published. Earlier stages appear in Production pipeline.
+                    </p>
                     <div className="chart">
                       {[-3, -2, -1, 0].map((n) => {
                         const w = addDays(week, n * 7),
@@ -985,6 +989,7 @@ export default function App() {
                           />
                         </label>
                         <button
+                          className="content-cover-trigger"
                           aria-label={`Open ${c.title}`}
                           onClick={() => openContent(c)}
                         >
@@ -1104,7 +1109,7 @@ export default function App() {
                   await saveWorkspace(next);
                   setData(next);
                   setModal(null);
-                  notify("Idea saved.", 1200);
+                  notify("Idea saved.", 500);
                 } catch {
                   setSaveState("error");
                   notify("Idea could not be saved. Please try again.");

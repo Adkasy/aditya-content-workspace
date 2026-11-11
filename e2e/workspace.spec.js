@@ -204,6 +204,60 @@ test("pipeline explains its denominator", async ({ page }) => {
     "Share of all 0 posts",
   );
 });
+test("production rhythm updates when a post moves out of Ready", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  await page.getByLabel("Production status").selectOption("Ready");
+  await page.getByLabel("Actual completion date").fill("2026-11-11");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByLabel("Calendar year").selectOption("2026");
+  await page.getByLabel("Choose week").selectOption("2026-11-09");
+  await expect(
+    page.locator(".chart-group").last().locator(".bars span").first(),
+  ).toHaveText("1");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page.locator(".content-row").click({ position: { x: 190, y: 70 } });
+  await page.getByLabel("Production status").selectOption("Editing");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await expect(
+    page.locator(".chart-group").last().locator(".bars span").first(),
+  ).toHaveText("0");
+});
+test("idea picker height stays fixed and mobile dialogs keep screen gutters", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Plan content", exact: true })
+    .first()
+    .click();
+  const before = await page.locator("dialog").boundingBox();
+  await page.getByLabel("Search source ideas").fill("mi");
+  const after = await page.locator("dialog").boundingBox();
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.locator("dialog").boundingBox();
+  expect(mobile.y).toBeGreaterThanOrEqual(12);
+  expect(mobile.y + mobile.height).toBeLessThanOrEqual(832);
+  await page.screenshot({ path: "test-results/idea-picker-mobile.png" });
+  await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
+  const contentModal = await page.locator("dialog").boundingBox();
+  expect(contentModal.y).toBeGreaterThanOrEqual(12);
+  expect(contentModal.y + contentModal.height).toBeLessThanOrEqual(832);
+  await page.screenshot({ path: "test-results/content-modal-mobile.png" });
+});
 test("avatar backgrounds, filter width, and selection toolbar stay stable", async ({
   page,
 }) => {
@@ -263,8 +317,7 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.getByLabel("Scheduled date (WIB)").fill("2026-11-11");
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
-  await expect(page.locator(".toast")).toBeVisible();
-  expect((await page.locator(".toast").boundingBox()).y).toBeLessThan(100);
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 1800 });
   const card = await page.locator(".content-row").boundingBox();
   const actions = await page.locator(".content-actions").boundingBox();
   expect(
@@ -276,6 +329,14 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.getByLabel("Choose week").selectOption("2026-11-09");
   await page.screenshot({ path: "test-results/calendar.png" });
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  const chartPanel = await page
+    .locator(".dashboard-grid > .panel")
+    .first()
+    .boundingBox();
+  const chart = await page.locator(".chart").boundingBox();
+  expect(
+    chartPanel.y + chartPanel.height - chart.y - chart.height,
+  ).toBeLessThan(26);
   await expect(page.locator(".attention-card")).toHaveCount(1);
   await expect(page.locator(".attention-card")).toHaveCSS(
     "border-top-style",
@@ -292,6 +353,14 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Content Plan", exact: true }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
+  const cover = await page
+    .locator(".content-cover-trigger .cover")
+    .boundingBox();
+  const info = await page.locator(".content-info").boundingBox();
+  const status = await page.locator(".content-info .status").boundingBox();
+  const title = await page.locator(".content-info h2").boundingBox();
+  expect(info.x).toBeGreaterThan(cover.x + cover.width);
+  expect(status.y + status.height).toBeLessThan(title.y);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

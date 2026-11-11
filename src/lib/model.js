@@ -114,8 +114,14 @@ export function metrics(data, start) {
       (c) => !["Ready", "Published"].includes(c.status),
     ).length,
     ready: data.contents.filter((c) => c.status === "Ready").length,
-    published: data.contents.filter((c) => inWeek(c.publishedAt, start)).length,
-    completed: data.contents.filter((c) => inWeek(c.completedAt, start)).length,
+    published: data.contents.filter(
+      (c) => c.status === "Published" && inWeek(c.publishedAt, start),
+    ).length,
+    completed: data.contents.filter(
+      (c) =>
+        ["Ready", "Published"].includes(c.status) &&
+        inWeek(c.completedAt, start),
+    ).length,
   };
 }
 export function safeUrl(value) {

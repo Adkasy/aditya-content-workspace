@@ -53,6 +53,28 @@ test("weekly metrics count actual dates, not planned releases", () => {
     completed: 1,
   });
 });
+test("weekly chart counts follow the current production status", () => {
+  const data = {
+    ideas: [{ id: "idea" }],
+    contents: [
+      {
+        ideaId: "idea",
+        status: "Ready",
+        completedAt: "2026-11-11",
+        publishedAt: "",
+      },
+    ],
+  };
+  assert.equal(metrics(data, "2026-11-09").completed, 1);
+  data.contents[0].status = "Editing";
+  assert.equal(metrics(data, "2026-11-09").completed, 0);
+  data.contents[0].status = "Published";
+  data.contents[0].publishedAt = "2026-11-11";
+  assert.equal(metrics(data, "2026-11-09").completed, 1);
+  assert.equal(metrics(data, "2026-11-09").published, 1);
+  data.contents[0].status = "Review";
+  assert.equal(metrics(data, "2026-11-09").published, 0);
+});
 test("readiness never marks empty script final", () =>
   assert.equal(
     readiness({ scriptFinal: true, script: { type: "doc", content: [] } })[0]
