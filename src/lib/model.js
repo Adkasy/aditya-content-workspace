@@ -153,17 +153,7 @@ export const seed = () => ({
   schemaVersion: 1,
   workspaceName: "Aditya",
   weeklyTarget: 3,
-  ideas: ["Michelin Guide", "Godzilla", "Underdog Effect", "Kota & Emosi"].map(
-    (title, n) => ({
-      id: uuid(),
-      code: `IDEA-${String(n + 1).padStart(3, "0")}`,
-      title,
-      angle: "",
-      concept: "",
-      reference: "",
-      createdAt: new Date().toISOString(),
-    }),
-  ),
+  ideas: [],
   contents: [],
 });
 export function validateBackup(value) {

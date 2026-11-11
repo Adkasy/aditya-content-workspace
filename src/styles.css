@@ -8,6 +8,11 @@
 .auth-card .btn { justify-content: center; margin-top: 5px; }
 .auth-card > .text-link { margin-top: 19px; }
 .auth-card .auth-message { margin: 15px 0 0; color: #9a4f35; }
+.auth-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.auth-links .text-link { font-size: 12px; }
+.account-actions { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8e2d8; }
+.account-signout { background: #fff; border-color: #e1d7d1; color: #76534b; }
+.account-signout:hover { background: #fff2ef; border-color: #d6aa9b; color: #8e453a; }
 .auth-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; background: #ffbf50; color: #4b2c11; font-size: 22px; margin-bottom: 20px; }
 @theme {
   --font-sans: "Segoe UI", "Arial", sans-serif;

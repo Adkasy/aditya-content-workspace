@@ -27,13 +27,15 @@ npm run preview
 - Dashboard: live counts, four-week production/publication chart, status pipeline, missing-material reminders, upcoming releases.
 - Workspace name and weekly target settings, JSON backup export/import with validation and explicit replacement confirmation.
 
-The four starting ideas are **Michelin Guide, Godzilla, Underdog Effect, Kota & Emosi**. Their angle, concept, and references are intentionally blank. There are no fabricated final scripts or completed videos.
+New workspaces start with an empty Idea Bank and Content Plan.
 
 ## Cloud sync and deployment
 
 Production URL: [aditya-content-workspace.vercel.app](https://aditya-content-workspace.vercel.app). The GitHub `main` branch is connected to the Vercel project; the Supabase database migrations have been applied to project `pcewucutljquhbhzwhsx`.
 
 Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Sign up with email and password, confirm email if prompted, then sign in on each device. Each account has a private workspace in Supabase. A browser-local recovery copy is kept, but cloud sync needs an internet connection; a failed save is shown in the app. Edits from another device appear after a reload. Concurrent edits on two devices are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears.
+
+Password recovery uses Supabase Auth email links. In [Auth URL Configuration](https://supabase.com/dashboard/project/pcewucutljquhbhzwhsx/auth/url-configuration), set **Site URL** to `https://aditya-content-workspace.vercel.app` and add `https://aditya-content-workspace.vercel.app/?reset=1` to **Redirect URLs**. These settings are required for reset links to return to the app. The account settings modal keeps Sign out separate from the cloud backup panel.
 
 The old localhost workspace does not transfer automatically because browser storage is tied to its origin. In the old app, open Settings and **Export backup JSON**. In the deployed app, sign in, open Settings, then **Import backup**. Import replaces the current cloud workspace.
 

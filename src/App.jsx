@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudOff,
+  LogOut,
   CheckCircle2,
   AlertCircle,
   Sparkles,
@@ -1686,8 +1687,15 @@ export default function App({ cloudUser = null }) {
                 }}
                 notify={notify}
               />
-              {cloudUser && <button className="btn mt-4" onClick={async () => { if (await saveNow()) await supabase.auth.signOut(); }}>Sign out</button>}
             </div>
+            {cloudUser && (
+              <div className="account-actions">
+                <button className="btn account-signout" onClick={async () => { if (await saveNow()) await supabase.auth.signOut(); }}>
+                  <LogOut size={16} />
+                  Sign out
+                </button>
+              </div>
+            )}
           </Modal>
         )}
         {toast &&

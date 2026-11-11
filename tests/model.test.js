@@ -13,6 +13,19 @@ import {
   newContent,
   validateBackup,
 } from "../src/lib/model.js";
+const workspaceWithIdea = () => {
+  const d = seed();
+  d.ideas.push({
+    id: "idea-1",
+    code: "IDEA-001",
+    title: "A personal idea",
+    angle: "",
+    concept: "",
+    reference: "",
+    createdAt: "2026-11-11T00:00:00.000Z",
+  });
+  return d;
+};
 test("IDs do not collide after rows are removed", () =>
   assert.equal(
     nextCode([{ code: "CONTENT-002" }, { code: "CONTENT-008" }], "CONTENT"),
@@ -122,18 +135,18 @@ test("week and day boundaries cross months and years", () => {
   assert.equal(mondayOf("2027-01-03"), "2026-12-28");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
 });
-test("seed topics have no invented scripts or production status", () => {
+test("new workspaces start empty and content begins as a draft", () => {
   const d = seed();
-  assert.equal(d.ideas.length, 4);
+  assert.equal(d.ideas.length, 0);
   assert.equal(d.contents.length, 0);
-  const c = newContent(d.ideas[0], []);
+  const c = newContent(workspaceWithIdea().ideas[0], []);
   assert.equal(c.code, "CONTENT-001");
   assert.equal(c.scriptFinal, false);
   assert.equal(c.publishedAt, "");
   assert.equal(c.status, "Planned");
 });
 test("backup roundtrips and rejects orphan references and executable links", () => {
-  const d = seed();
+  const d = workspaceWithIdea();
   d.contents = [newContent(d.ideas[0], [])];
   assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(d))), d);
   const bad = structuredClone(d);
@@ -144,7 +157,7 @@ test("backup roundtrips and rejects orphan references and executable links", () 
   assert.throws(() => validateBackup(bad));
 });
 test("legacy Indonesian statuses migrate without changing user content", () => {
-  const d = seed();
+  const d = workspaceWithIdea();
   d.contents = [newContent(d.ideas[0], [])];
   d.contents[0].status = "Siap Tayang";
   d.contents[0].title = "Cerita pribadi saya";
@@ -154,7 +167,7 @@ test("legacy Indonesian statuses migrate without changing user content", () => {
   assert.equal(d.contents[0].status, "Siap Tayang");
 });
 test("legacy video IDs migrate without changing content references", () => {
-  const d = seed();
+  const d = workspaceWithIdea();
   d.contents = [newContent(d.ideas[0], [])];
   d.contents[0].code = "VID-007";
   const migrated = validateBackup(d);
