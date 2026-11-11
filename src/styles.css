@@ -3604,6 +3604,11 @@ input[type="checkbox"]:focus-visible {
   .sidebar .profile .portrait { width: 30px; height: 30px; }
 }
 @media (max-width: 560px) {
+  .week-picker { align-items: stretch; }
+  .week-picker .dropdown summary,
+  .week-picker .btn { box-sizing: border-box; height: 38px; min-height: 38px; }
+  .week-picker .dropdown summary { display: flex; align-items: center; }
+  .week-picker .btn { display: inline-flex; align-items: center; justify-content: center; }
   .hero { height: auto; min-height: 248px; padding: 25px 20px 24px; }
   .hero-copy { width: 100%; max-width: 100%; }
   .hero .eyebrow { margin: 0; line-height: 1.35; }
