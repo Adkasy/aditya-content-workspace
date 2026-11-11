@@ -31,6 +31,8 @@ The four starting ideas are **Michelin Guide, Godzilla, Underdog Effect, Kota & 
 
 ## Cloud sync and deployment
 
+Production URL: [aditya-content-workspace.vercel.app](https://aditya-content-workspace.vercel.app). The GitHub `main` branch is connected to the Vercel project; the Supabase database migrations have been applied to project `pcewucutljquhbhzwhsx`.
+
 Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Sign up with email and password, confirm email if prompted, then sign in on each device. Each account has a private workspace in Supabase. A browser-local recovery copy is kept, but cloud sync needs an internet connection; a failed save is shown in the app. Edits from another device appear after a reload. Concurrent edits on two devices are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears.
 
 The old localhost workspace does not transfer automatically because browser storage is tied to its origin. In the old app, open Settings and **Export backup JSON**. In the deployed app, sign in, open Settings, then **Import backup**. Import replaces the current cloud workspace.
