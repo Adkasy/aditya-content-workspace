@@ -77,6 +77,7 @@ export function readiness(content) {
   ];
 }
 export function newContent(idea, items) {
+  const now = new Date().toISOString();
   return {
     id: uuid(),
     code: nextCode(items, "CONTENT"),
@@ -97,7 +98,8 @@ export function newContent(idea, items) {
     script: emptyDoc(),
     scriptFinal: false,
     versions: [],
-    updatedAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
   };
 }
 export function dateKey(date = new Date()) {

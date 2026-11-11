@@ -2296,6 +2296,17 @@ h1 {
 .modal-body {
   padding: 24px;
 }
+.record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #ebe5dc;
+  color: #817b70;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .modal-footer {
   padding: 14px 24px;
 }

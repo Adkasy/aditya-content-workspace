@@ -66,6 +66,26 @@ const fmt = (d) =>
         month: "short",
       })
     : "Unscheduled";
+const fmtTimestamp = (value) => {
+  if (!value || Number.isNaN(Date.parse(value))) return "Not recorded";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(value)) + " WIB";
+};
+function RecordMeta({ createdAt, updatedAt }) {
+  return (
+    <div className="record-meta">
+      <span>Created {fmtTimestamp(createdAt)}</span>
+      <span>Last edited {fmtTimestamp(updatedAt)}</span>
+    </div>
+  );
+}
 const icons = [Utensils, Clapperboard, Flag, Building2];
 function Field({ label, children, as: Wrapper = "label" }) {
   return (
@@ -227,7 +247,9 @@ export default function App({ accessToken = "" }) {
   function updateIdea(id, patch) {
     setData((old) => ({
       ...old,
-      ideas: old.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)),
+      ideas: old.ideas.map((i) =>
+        i.id === id ? { ...i, ...patch, updatedAt: new Date().toISOString() } : i,
+      ),
     }));
   }
   function toggleSelected(id) {
@@ -1099,13 +1121,6 @@ export default function App({ accessToken = "" }) {
                           title="Plan your next story"
                           text="Choose an idea from Idea Bank to start planning. Dashboard metrics reflect your saved records."
                         />
-                        <button
-                          className="btn primary mx-auto mt-4"
-                          onClick={() => setModal({ type: "newPlan" })}
-                        >
-                          <Plus size={16} />
-                          Plan content
-                        </button>
                       </div>
                     )}
                   </div>
@@ -1147,6 +1162,7 @@ export default function App({ accessToken = "" }) {
                   concept: form.get("concept").trim(),
                   reference: form.get("reference").trim(),
                   createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
                 };
                 if (!i.title) return;
                 const next = { ...data, ideas: [...data.ideas, i] };
@@ -1252,6 +1268,7 @@ export default function App({ accessToken = "" }) {
                 </button>
               </div>
             </div>
+            <RecordMeta createdAt={idea.createdAt} updatedAt={idea.updatedAt} />
           </Modal>
         )}
         {modal?.type === "newPlan" && (
@@ -1438,6 +1455,7 @@ export default function App({ accessToken = "" }) {
                 </button>
               </div>
             </div>
+            <RecordMeta createdAt={current.createdAt} updatedAt={current.updatedAt} />
           </Modal>
         )}
         {modal?.type === "script" && current && (

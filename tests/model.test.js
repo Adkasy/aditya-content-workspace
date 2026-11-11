@@ -144,6 +144,8 @@ test("new workspaces start empty and content begins as a draft", () => {
   assert.equal(c.scriptFinal, false);
   assert.equal(c.publishedAt, "");
   assert.equal(c.status, "Planned");
+  assert.ok(!Number.isNaN(Date.parse(c.createdAt)));
+  assert.equal(c.updatedAt, c.createdAt);
 });
 test("backup roundtrips and rejects orphan references and executable links", () => {
   const d = workspaceWithIdea();
