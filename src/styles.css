@@ -3678,3 +3678,67 @@ input[type="checkbox"]:focus-visible {
 @media (max-width: 360px) {
   .plan-heading .mobile-plan-switch button { padding-inline: 8px; }
 }
+.field .date-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #deded5;
+  border-radius: 10px;
+  background: #fff;
+  color: #25251f;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.date-input-placeholder { color: #98948c; }
+.date-input svg { flex: none; color: #756e78; pointer-events: none; }
+.field .date-input input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.field .date-input:has(input:focus-visible) { border-color: #9270b5; }
+.week-picker .week-step { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.week-picker .week-step .dropdown { min-width: 130px; }
+.week-picker.has-navigation {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 82px;
+  align-items: center;
+  width: min(100%, 480px);
+  gap: 7px;
+}
+.week-picker.has-navigation .week-step .dropdown { flex: 1; min-width: 0; }
+.week-picker.has-navigation .week-step .dropdown summary { width: 100%; }
+.week-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ded8df;
+  border-radius: 10px;
+  background: #fff;
+  color: #705a7e;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.week-arrow:hover { background: #eee5f7; border-color: #bc9bd9; color: #624185; }
+@media (max-width: 560px) {
+  .week-picker.has-navigation { grid-template-columns: 74px minmax(0, 1fr) 78px; }
+  .week-picker.has-navigation > .dropdown:first-child { grid-column: 1; grid-row: 1; }
+  .week-picker.has-navigation > .btn { grid-column: 3; grid-row: 1; }
+  .week-picker.has-navigation .week-step { grid-column: 1 / -1; grid-row: 2; }
+}

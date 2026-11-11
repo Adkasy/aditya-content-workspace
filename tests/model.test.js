@@ -9,6 +9,7 @@ import {
   safeUrl,
   mondayOf,
   addDays,
+  formatDisplayDate,
   seed,
   newContent,
   validateBackup,
@@ -134,6 +135,10 @@ test("unsafe asset URLs are rejected", () => {
 test("week and day boundaries cross months and years", () => {
   assert.equal(mondayOf("2027-01-03"), "2026-12-28");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+test("date fields display day before month with a readable month name", () => {
+  assert.equal(formatDisplayDate("2026-11-11"), "11 Nov 2026");
+  assert.equal(formatDisplayDate(""), "");
 });
 test("new workspaces start empty and content begins as a draft", () => {
   const d = seed();

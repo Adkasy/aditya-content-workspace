@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
+import DateInput from "./components/DateInput.jsx";
 import Dropdown from "./components/Dropdown.jsx";
 import { startCardPointerDrag } from "./lib/dragPreview.js";
 import CarouselSlides from "./components/CarouselSlides.jsx";
@@ -980,7 +981,7 @@ export default function App({ accessToken = "" }) {
                   label="posts"
                 />
                 {(calendar || filter === "This week") && (
-                  <div className="mb-5">{period}</div>
+                  <div className="mb-5"><WeekPicker value={week} onChange={setWeek} navigation={calendar} /></div>
                 )}
                 {calendar ? (
                   <div className="calendar-grid">
@@ -1355,13 +1356,11 @@ export default function App({ accessToken = "" }) {
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Scheduled date (WIB)">
-                    <input
-                      type="date"
-                      onClick={(e) => e.currentTarget.showPicker?.()}
+                    <DateInput
                       value={current.releaseDate}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         updateContent(current.id, {
-                          releaseDate: e.target.value,
+                          releaseDate: value,
                         })
                       }
                     />
@@ -1378,25 +1377,21 @@ export default function App({ accessToken = "" }) {
                     />
                   </Field>
                   <Field label="Actual completion date">
-                    <input
-                      type="date"
-                      onClick={(e) => e.currentTarget.showPicker?.()}
+                    <DateInput
                       value={current.completedAt}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         updateContent(current.id, {
-                          completedAt: e.target.value,
+                          completedAt: value,
                         })
                       }
                     />
                   </Field>
                   <Field label="Actual publication date">
-                    <input
-                      type="date"
-                      onClick={(e) => e.currentTarget.showPicker?.()}
+                    <DateInput
                       value={current.publishedAt}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         updateContent(current.id, {
-                          publishedAt: e.target.value,
+                          publishedAt: value,
                         })
                       }
                     />
