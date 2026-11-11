@@ -3408,11 +3408,47 @@ input[type="checkbox"]:focus-visible {
 }
 .filter-options-head button:hover {
   color: #a05342;
-  text-decoration: underline;
 }
 .avatar-colors {
-  flex-wrap: wrap;
-  max-width: 290px;
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
+  gap: 12px;
+  max-width: none;
+}
+.avatar-option {
+  position: relative;
+}
+.avatar-option[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #8159a6;
+}
+.avatar-option[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #8159a6;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+}
+.status-filters summary,
+.status-filters[open] summary {
+  background: #fff;
+  border-color: #ded8df;
+}
+.status-filters summary:hover {
+  border-color: #b994d6;
+}
+.content-row .id-chip,
+.content-row .format-chip,
+.content-row .status {
+  border-radius: 6px;
 }
 .dropdown {
   position: relative;
@@ -3425,7 +3461,7 @@ input[type="checkbox"]:focus-visible {
   padding: 10px 34px 10px 12px;
   border: 1px solid #ded8df;
   border-radius: 10px;
-  background: #fffaf5;
+  background: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

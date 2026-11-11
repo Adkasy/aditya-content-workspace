@@ -33,6 +33,7 @@ import {
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
 import Dropdown from "./components/Dropdown.jsx";
+import { contentDragPreview } from "./lib/dragPreview.js";
 import CarouselSlides from "./components/CarouselSlides.jsx";
 const ScriptEditor = lazy(() => import("./components/ScriptEditor.jsx"));
 import {
@@ -284,6 +285,11 @@ export default function App() {
     idea = data.ideas.find((i) => i.id === modal?.id),
     stats = metrics(data, week),
     today = dateKey();
+  const coverIndexFor = (ideaId) =>
+    Math.max(
+      0,
+      data.ideas.findIndex((entry) => entry.id === ideaId),
+    );
   const planned = data.contents.filter(
     (c) =>
       (!statuses.length || statuses.includes(c.status)) &&
@@ -938,12 +944,14 @@ export default function App() {
                                     c.id,
                                   );
                                   e.dataTransfer.effectAllowed = "move";
-                                  const rect =
-                                    e.currentTarget.getBoundingClientRect();
                                   e.dataTransfer.setDragImage(
-                                    e.currentTarget,
-                                    e.clientX - rect.left,
-                                    e.clientY - rect.top,
+                                    contentDragPreview(
+                                      e.currentTarget,
+                                      c,
+                                      coverIndexFor(c.ideaId),
+                                    ),
+                                    70,
+                                    35,
                                   );
                                 }}
                                 className="calendar-item"
@@ -1335,7 +1343,11 @@ export default function App() {
                 />
               </div>
               <div>
-                <Cover content={current} large />
+                <Cover
+                  content={current}
+                  index={coverIndexFor(current.ideaId)}
+                  large
+                />
                 <h3 className="mt-5 mb-3">Publishing checklist</h3>
                 {readiness(current).map((r) => (
                   <div className="check-row" key={r.label}>
@@ -1424,7 +1436,11 @@ export default function App() {
             )}
             <div className="modal-columns">
               <div>
-                <Cover content={current} large />
+                <Cover
+                  content={current}
+                  index={coverIndexFor(current.ideaId)}
+                  large
+                />
                 <label className="btn mt-3 cursor-pointer">
                   <Upload size={16} />
                   Choose thumbnail
@@ -1545,7 +1561,7 @@ export default function App() {
             <p className="text-xs text-stone-500 mb-5">
               {data.workspaceName.length}/24 characters
             </p>
-            <Field label="Profile avatar">
+            <Field label="Profile avatar" as="div">
               <div className="avatar-options">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
                   <button
@@ -1559,7 +1575,7 @@ export default function App() {
                 ))}
               </div>
             </Field>
-            <Field label="Avatar background">
+            <Field label="Avatar background" as="div">
               <div className="avatar-colors">
                 {[
                   "#efd7af",

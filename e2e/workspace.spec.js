@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { writeFileSync } from "node:fs";
 test("idea modal closes after saving; whole card opens; outside click persists", async ({
   page,
 }) => {
@@ -90,6 +91,15 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     const original = DataTransfer.prototype.setDragImage;
     DataTransfer.prototype.setDragImage = function (element, x, y) {
       window.dragImageTag = element.tagName;
+      window.dragImagePixels =
+        element.tagName === "CANVAS"
+          ? [
+              element.getContext("2d").getImageData(0, 0, 1, 1).data[3],
+              element.getContext("2d").getImageData(20, 20, 1, 1).data[3],
+            ]
+          : null;
+      if (element.tagName === "CANVAS")
+        window.dragImageDataUrl = element.toDataURL("image/png");
       return original.call(this, element, x, y);
     };
   });
@@ -115,7 +125,13 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     .getByRole("option", { name: "9 Nov – 15 Nov" })
     .click();
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
-  expect(await page.evaluate(() => window.dragImageTag)).toBe("BUTTON");
+  expect(await page.evaluate(() => window.dragImageTag)).toBe("CANVAS");
+  expect(await page.evaluate(() => window.dragImagePixels)).toEqual([0, 255]);
+  const dragImage = await page.evaluate(() => window.dragImageDataUrl);
+  writeFileSync(
+    "test-results/calendar-drag-card.png",
+    Buffer.from(dragImage.split(",")[1], "base64"),
+  );
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -268,6 +284,17 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await expect(page.locator(".avatar-option")).toHaveCount(6);
   await page.getByRole("button", { name: "Choose avatar 5" }).click();
   await page.getByRole("button", { name: "Choose background #c8dfd8" }).click();
+  await expect(
+    page.getByRole("button", { name: "Choose avatar 5" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".avatar-colors button")).toHaveCount(12);
+  const colorRows = await page
+    .locator(".avatar-colors button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+    );
+  expect(new Set(colorRows).size).toBe(2);
+  expect(colorRows.filter((y) => y === colorRows[0])).toHaveLength(6);
   await expect(page.locator(".avatar-option").nth(4)).toHaveCSS(
     "background-color",
     "rgb(200, 223, 216)",
@@ -513,6 +540,7 @@ test("placeholder cover follows its idea across bank, list, and calendar", async
     .first()
     .click();
   await page.getByRole("button", { name: "IDEA-002 Godzilla" }).click();
+  await expect(page.locator("dialog .cover").first()).toHaveClass(/cover-1/);
   await page
     .getByLabel("Scheduled date (WIB)", { exact: true })
     .fill("2026-11-10");
