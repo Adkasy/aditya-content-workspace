@@ -1,12 +1,14 @@
 import { openDB } from "idb";
 import { migrateWorkspace } from "./model.js";
 import { supabase } from "./supabase.js";
+import { mergeWorkspace, sameWorkspace } from "./mergeWorkspace.js";
 const db = openDB("aditya-content-workspace", 1, {
   upgrade(db) {
     db.createObjectStore("workspace");
   },
 });
 const revisions = new Map();
+const baselines = new Map();
 const queues = new Map();
 
 export async function loadWorkspace(accessToken) {
@@ -17,21 +19,46 @@ export async function loadWorkspace(accessToken) {
   if (error) throw error;
   if (!data) throw Error("Private workspace link is invalid. Open the link again or choose another one.");
   revisions.set(accessToken, data.revision);
-  return migrateWorkspace(data.snapshot);
+  const snapshot = migrateWorkspace(data.snapshot);
+  baselines.set(accessToken, snapshot);
+  return snapshot;
 }
 
 export async function saveWorkspace(value, accessToken) {
   await (await db).put("workspace", value, "current");
-  if (!supabase) return;
+  if (!supabase) return value;
+  const submittedBase = baselines.get(accessToken);
   const previous = queues.get(accessToken) || Promise.resolve();
   const task = previous.catch(() => {}).then(async () => {
-    const { data, error } = await supabase.rpc("save_shared_workspace", {
-      access_token: accessToken,
-      expected_revision: revisions.get(accessToken) ?? 0,
-      new_snapshot: value,
-    });
-    if (error) throw error;
-    revisions.set(accessToken, data);
+    let baseline = baselines.get(accessToken);
+    let candidate = submittedBase && baseline && !sameWorkspace(submittedBase, baseline)
+      ? mergeWorkspace(submittedBase, value, baseline)
+      : value;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (sameWorkspace(candidate, baseline)) return candidate;
+      const { data, error } = await supabase.rpc("save_shared_workspace", {
+        access_token: accessToken,
+        expected_revision: revisions.get(accessToken) ?? 0,
+        new_snapshot: candidate,
+      });
+      if (!error) {
+        revisions.set(accessToken, data);
+        baselines.set(accessToken, candidate);
+        await (await db).put("workspace", candidate, "current");
+        return candidate;
+      }
+      if (error.code !== "P0001") throw error;
+      const latest = await supabase.rpc("get_shared_workspace", {
+        access_token: accessToken,
+      }).maybeSingle();
+      if (latest.error) throw latest.error;
+      if (!latest.data) throw Error("Private workspace link is invalid.");
+      baseline = migrateWorkspace(latest.data.snapshot);
+      candidate = mergeWorkspace(submittedBase, value, baseline);
+      revisions.set(accessToken, latest.data.revision);
+      baselines.set(accessToken, baseline);
+    }
+    throw Error("Workspace kept changing. Try saving again in a moment.");
   });
   queues.set(accessToken, task);
   return task;

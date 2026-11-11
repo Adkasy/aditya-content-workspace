@@ -2307,6 +2307,7 @@ h1 {
   font-size: 11px;
   line-height: 1.4;
 }
+.record-meta strong { color: #5f594f; font-weight: 700; }
 .modal-footer {
   padding: 14px 24px;
 }
@@ -3645,6 +3646,34 @@ input[type="checkbox"]:focus-visible {
   .plan-heading > .btn { grid-column: 1; justify-self: start; margin: 0; }
   .plan-heading .mobile-plan-switch { display: flex; grid-column: 2; justify-self: end; margin: 0; }
   .list-toolbar .desktop-plan-switch { display: none; }
+}
+.week-picker .dropdown summary,
+.week-picker .btn { box-sizing: border-box; height: 38px; min-height: 38px; }
+.week-picker .dropdown summary { display: flex; align-items: center; }
+.week-picker .btn { display: inline-flex; align-items: center; justify-content: center; }
+.avatar-colors button { position: relative; }
+.avatar-colors button[aria-pressed="true"] { box-shadow: 0 0 0 3px #8159a6; }
+.avatar-colors button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #8159a6;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+.backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.backup-actions > .btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.backup-restore-prompt { grid-column: 1 / -1; margin-top: 6px; }
+@media (max-width: 400px) {
+  .backup-actions > .btn { padding-inline: 6px; font-size: 11px; }
 }
 @media (max-width: 360px) {
   .plan-heading .mobile-plan-switch button { padding-inline: 8px; }

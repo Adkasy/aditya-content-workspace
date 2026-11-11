@@ -58,6 +58,7 @@ import {
 } from "./lib/model.js";
 import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
 import { cloudConfigured } from "./lib/supabase.js";
+import { mergeWorkspace, sameWorkspace } from "./lib/mergeWorkspace.js";
 
 const fmt = (d) =>
   d
@@ -81,8 +82,8 @@ const fmtTimestamp = (value) => {
 function RecordMeta({ createdAt, updatedAt }) {
   return (
     <div className="record-meta">
-      <span>Created {fmtTimestamp(createdAt)}</span>
-      <span>Last edited {fmtTimestamp(updatedAt)}</span>
+      <span><strong>Created</strong> {fmtTimestamp(createdAt)}</span>
+      <span><strong>Last edited</strong> {fmtTimestamp(updatedAt)}</span>
     </div>
   );
 }
@@ -181,6 +182,13 @@ export default function App({ accessToken = "" }) {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 500);
   };
+  function reflectSaved(submitted, saved) {
+    if (sameWorkspace(submitted, saved)) return;
+    setData((latest) => {
+      const combined = mergeWorkspace(submitted, latest, saved);
+      return sameWorkspace(latest, combined) ? latest : combined;
+    });
+  }
   useEffect(() => {
     let alive = true;
     loadWorkspace(accessToken)
@@ -213,13 +221,19 @@ export default function App({ accessToken = "" }) {
     timer.current = setTimeout(
       () =>
         saveWorkspace(data, accessToken)
-          .then(() => {
+          .then((saved) => {
+            reflectSaved(data, saved);
             if (n === generation.current) {
               setSaveState("saved");
               setSaveError("");
             }
           })
-          .catch((error) => { setSaveState("error"); setSaveError(error.message); }),
+          .catch((error) => {
+            if (n === generation.current) {
+              setSaveState("error");
+              setSaveError(error.message);
+            }
+          }),
       350,
     );
     return () => clearTimeout(timer.current);
@@ -261,6 +275,8 @@ export default function App({ accessToken = "" }) {
     setModal({ type: "delete", kind, ids });
   }
   async function deleteSelected() {
+    clearTimeout(timer.current);
+    ++generation.current;
     const ids = modal.ids;
     const next =
       modal.kind === "idea"
@@ -274,15 +290,21 @@ export default function App({ accessToken = "" }) {
             contents: data.contents.filter((c) => !ids.includes(c.id)),
           };
     try {
-      await saveWorkspace(next, accessToken);
-      setData(next);
+      setSaveState("saving");
+      const saved = await saveWorkspace(next, accessToken);
+      skipInitialSave.current = true;
+      setData(saved);
+      setSaveState("saved");
+      setSaveError("");
       setSelected([]);
       setModal(null);
       notify(
         `${ids.length} ${modal.kind === "idea" ? "ideas" : "posts"} deleted.`,
       );
-    } catch {
-      notify("Delete failed. Please try again.");
+    } catch (error) {
+      setSaveState("error");
+      setSaveError(error.message);
+      notify("Delete failed. Check the error in this dialog.");
     }
   }
   async function copy(text) {
@@ -378,8 +400,10 @@ export default function App({ accessToken = "" }) {
       return false;
     }
     clearTimeout(timer.current);
+    ++generation.current;
     try {
-      await saveWorkspace(data, accessToken);
+      const saved = await saveWorkspace(data, accessToken);
+      reflectSaved(data, saved);
       setSaveState("saved");
       setSaveError("");
       notify("Changes saved.");
@@ -430,6 +454,7 @@ export default function App({ accessToken = "" }) {
         type: modal?.type,
         status: saveState,
         cloud: cloudConfigured,
+        error: saveError,
         save: saveNow,
         back: ["script", "upload"].includes(modal?.type)
           ? () => setModal({ type: "content", id: modal.id })
@@ -1168,8 +1193,11 @@ export default function App({ accessToken = "" }) {
                 const next = { ...data, ideas: [...data.ideas, i] };
                 clearTimeout(timer.current);
                 try {
-                  await saveWorkspace(next, accessToken);
-                  setData(next);
+                  const saved = await saveWorkspace(next, accessToken);
+                  skipInitialSave.current = true;
+                  setData(saved);
+                  setSaveState("saved");
+                  setSaveError("");
                   setModal(null);
                   notify("Idea saved.");
                 } catch {
@@ -1463,6 +1491,8 @@ export default function App({ accessToken = "" }) {
             title={`Script · ${current.title}`}
             subtitle={`${current.code} / LOCAL AUTOSAVE`}
             onClose={() => setModal(null)}
+            onSaved={() => setModal({ type: "content", id: current.id })}
+            primaryLabel="Save & back"
             wide
           >
             <Suspense fallback={<p>Loading editor…</p>}>
@@ -1481,6 +1511,8 @@ export default function App({ accessToken = "" }) {
             title="Upload materials"
             subtitle={`${current.code} / ${current.title}`}
             onClose={() => setModal(null)}
+            onSaved={() => setModal({ type: "content", id: current.id })}
+            primaryLabel="Save & back"
             wide
           >
             {current.format === "Carousel" && (
@@ -1655,7 +1687,10 @@ export default function App({ accessToken = "" }) {
                     aria-label={`Choose background ${color}`}
                     aria-pressed={(data.avatarBg || "#efd7af") === color}
                     style={{ background: color }}
-                    onClick={() => setData({ ...data, avatarBg: color })}
+                    onClick={(e) => {
+                      setData({ ...data, avatarBg: color });
+                      if (e.detail) e.currentTarget.blur();
+                    }}
                   />
                 ))}
               </div>
@@ -1685,18 +1720,20 @@ export default function App({ accessToken = "" }) {
                   ? "Changes sync through your private workspace link. Export a backup before replacing or deleting records."
                   : "Local preview mode. Export a backup to move data to your cloud workspace."}
               </p>
-              <button className="btn" onClick={exportBackup}>
-                <Download size={16} />
-                Export backup JSON
-              </button>
-              <BackupRestore
-                onRestore={(value) => {
-                  setData(value);
-                  setModal(null);
-                  notify("Backup restored.");
-                }}
-                notify={notify}
-              />
+              <div className="backup-actions">
+                <button className="btn" aria-label="Export backup JSON" onClick={exportBackup}>
+                  <Download size={16} />
+                  Export backup
+                </button>
+                <BackupRestore
+                  onRestore={(value) => {
+                    setData(value);
+                    setModal(null);
+                    notify("Backup restored.");
+                  }}
+                  notify={notify}
+                />
+              </div>
             </div>
             {cloudConfigured && accessToken && (
               <div className="private-link-card">
@@ -1766,8 +1803,8 @@ function Empty({ icon: Icon, title, text }) {
 function BackupRestore({ onRestore, notify }) {
   const [pending, setPending] = useState(null);
   return (
-    <div className="mt-4">
-      <label className="btn cursor-pointer">
+    <>
+      <label className="btn cursor-pointer" aria-label="Import backup JSON">
         <Upload size={15} />
         Import backup
         <input
@@ -1789,7 +1826,7 @@ function BackupRestore({ onRestore, notify }) {
         />
       </label>
       {pending && (
-        <div className="mt-3 text-sm">
+        <div className="backup-restore-prompt text-sm">
           <p>
             Replace local data with {pending.ideas.length} ideas and{" "}
             {pending.contents.length} posts from this backup? Export your
@@ -1805,7 +1842,7 @@ function BackupRestore({ onRestore, notify }) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 function IdeaPicker({ ideas, onSelect }) {

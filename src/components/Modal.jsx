@@ -6,6 +6,7 @@ export default function Modal({
   subtitle,
   children,
   onClose,
+  onSaved,
   wide = false,
   primaryLabel = "Save & close",
   onPrimary,
@@ -25,9 +26,11 @@ export default function Modal({
       document.body.style.overflow = before;
     };
   }, []);
-  async function save() {
+  async function save(afterSave = onSaved || onClose) {
+    if (busy) return;
     if (onPrimary) {
-      await onPrimary();
+      setBusy(true);
+      try { await onPrimary(); } finally { setBusy(false); }
       return;
     }
     const form = ref.current.querySelector("form");
@@ -37,12 +40,16 @@ export default function Modal({
     }
     setBusy(true);
     try {
-      if ((await ctx.save?.()) !== false) onClose();
+      if ((await ctx.save?.()) !== false) afterSave();
     } finally {
       setBusy(false);
     }
   }
   async function close() {
+    if (onPrimary) {
+      onClose();
+      return;
+    }
     const form = ref.current.querySelector("form");
     if (
       form &&
@@ -52,7 +59,7 @@ export default function Modal({
       return;
     }
     if (!form) {
-      await save();
+      await save(onClose);
       return;
     }
     onClose();
@@ -121,11 +128,11 @@ export default function Modal({
             {ctx.status === "saved"
               ? ctx.cloud ? "✓ Synced to cloud" : "✓ Saved in this browser"
               : ctx.status === "error"
-                ? "Save failed. Please try again."
+                ? ctx.error || "Save failed. Please try again."
                 : "Saving changes…"}
           </span>
         )}
-        <button className="btn primary" disabled={busy} onClick={save}>
+        <button className="btn primary" disabled={busy} onClick={() => save()}>
           <Check size={16} />
           {busy ? "Saving…" : primaryLabel}
         </button>
