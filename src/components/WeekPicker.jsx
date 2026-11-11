@@ -16,6 +16,12 @@ export default function WeekPicker({ value, onChange, navigation = false }) {
       day: "numeric",
       month: "short",
     });
+  const shortRange = (start) => {
+    const end = addDays(start, 6);
+    return start.slice(0, 7) === end.slice(0, 7)
+      ? `${Number(start.slice(8))}–${Number(end.slice(8))} ${fmt(end).split(" ")[1]}`
+      : `${fmt(start)}–${fmt(end)}`;
+  };
   return (
     <div className={`week-picker ${navigation ? "has-navigation" : ""}`}>
       <Dropdown
@@ -27,30 +33,28 @@ export default function WeekPicker({ value, onChange, navigation = false }) {
           (_, n) => Number(dateKey().slice(0, 4)) - 10 + n,
         ).map((y) => ({ value: String(y), label: String(y) }))}
       />
-      <div className="week-step">
-        {navigation && (
+      <Dropdown
+        label="Choose week"
+        value={value}
+        onChange={onChange}
+        options={[...new Set([value, ...weeks])].sort().map((w) => ({
+          value: w,
+          label: navigation ? shortRange(w) : `${fmt(w)} – ${fmt(addDays(w, 6))}`,
+        }))}
+      />
+      {navigation ? (
+        <div className="week-nav" role="group" aria-label="Calendar week navigation">
           <button className="week-arrow" type="button" aria-label="Previous week" onClick={() => onChange(addDays(value, -7))}>
             <ChevronLeft size={17} />
           </button>
-        )}
-        <Dropdown
-          label="Choose week"
-          value={value}
-          onChange={onChange}
-          options={[...new Set([value, ...weeks])].sort().map((w) => ({
-            value: w,
-            label: `${fmt(w)} – ${fmt(addDays(w, 6))}`,
-          }))}
-        />
-        {navigation && (
+          <button className="btn week-today" type="button" onClick={() => onChange(mondayOf())}>This week</button>
           <button className="week-arrow" type="button" aria-label="Next week" onClick={() => onChange(addDays(value, 7))}>
             <ChevronRight size={17} />
           </button>
-        )}
-      </div>
-      <button className="btn" onClick={() => onChange(mondayOf())}>
-        This week
-      </button>
+        </div>
+      ) : (
+        <button className="btn" type="button" onClick={() => onChange(mondayOf())}>This week</button>
+      )}
     </div>
   );
 }

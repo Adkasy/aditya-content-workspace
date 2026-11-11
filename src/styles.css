@@ -3712,33 +3712,37 @@ input[type="checkbox"]:focus-visible {
   cursor: pointer;
 }
 .field .date-input:has(input:focus-visible) { border-color: #9270b5; }
-.week-picker .week-step { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.week-picker .week-step .dropdown { min-width: 130px; }
 .week-picker.has-navigation {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 82px;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
-  width: min(100%, 480px);
+  width: 100%;
   gap: 7px;
 }
-.week-picker.has-navigation .week-step .dropdown { flex: 1; min-width: 0; }
-.week-picker.has-navigation .week-step .dropdown summary { width: 100%; }
+.week-picker.has-navigation > .dropdown:nth-child(2) { width: min(100%, 220px); min-width: 0; }
+.week-picker.has-navigation > .dropdown:nth-child(2) summary { width: 100%; }
+.week-nav { display: flex; align-items: center; justify-self: end; gap: 5px; }
+.week-picker .week-nav .week-today { width: 76px; padding-inline: 6px; white-space: nowrap; }
 .week-arrow {
   display: grid;
   flex: none;
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 1px solid #ded8df;
+  border: 1px solid #dd9850;
   border-radius: 10px;
-  background: #fff;
-  color: #705a7e;
+  background: #eaa555;
+  color: #fff;
   transition: background .16s, border-color .16s, color .16s;
 }
-.week-arrow:hover { background: #eee5f7; border-color: #bc9bd9; color: #624185; }
+.week-arrow:hover { background: #cf833c; border-color: #bf7433; color: #fff; }
 @media (max-width: 560px) {
-  .week-picker.has-navigation { grid-template-columns: 74px minmax(0, 1fr) 78px; }
-  .week-picker.has-navigation > .dropdown:first-child { grid-column: 1; grid-row: 1; }
-  .week-picker.has-navigation > .btn { grid-column: 3; grid-row: 1; }
-  .week-picker.has-navigation .week-step { grid-column: 1 / -1; grid-row: 2; }
+  .week-picker.has-navigation { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 5px; }
+  .week-picker.has-navigation > .dropdown:first-child { width: 60px; min-width: 0; }
+  .week-picker.has-navigation > .dropdown summary { padding: 0 19px 0 7px; font-size: 10px; }
+  .week-picker.has-navigation > .dropdown summary::after { right: 8px; }
+  .week-picker.has-navigation > .dropdown:nth-child(2) { min-width: 0; }
+  .week-nav { gap: 4px; }
+  .week-arrow { width: 32px; }
+  .week-picker .week-nav .week-today { width: 66px; font-size: 10px; }
 }

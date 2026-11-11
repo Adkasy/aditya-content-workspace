@@ -97,6 +97,39 @@ function Field({ label, children, as: Wrapper = "label" }) {
     </Wrapper>
   );
 }
+function WeeklyTargetInput({ value, onChange }) {
+  const [draft, setDraft] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused) setDraft(String(value));
+  }, [value, focused]);
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min="1"
+      max="100"
+      value={draft}
+      onFocus={() => setFocused(true)}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setDraft(raw);
+        const number = Number(raw);
+        if (raw !== "" && Number.isInteger(number) && number >= 1 && number <= 100)
+          onChange(number);
+      }}
+      onBlur={() => {
+        const number = Number(draft);
+        const next = draft === "" || !Number.isFinite(number)
+          ? value
+          : Math.max(1, Math.min(100, Math.round(number)));
+        setDraft(String(next));
+        setFocused(false);
+        if (next !== value) onChange(next);
+      }}
+    />
+  );
+}
 function Chip({ code, onClick }) {
   return (
     <button
@@ -1691,20 +1724,9 @@ export default function App({ accessToken = "" }) {
               </div>
             </Field>
             <Field label="Weekly publishing target">
-              <input
-                type="number"
-                min="1"
-                max="100"
+              <WeeklyTargetInput
                 value={data.weeklyTarget}
-                onChange={(e) =>
-                  setData({
-                    ...data,
-                    weeklyTarget: Math.max(
-                      1,
-                      Math.min(100, Number(e.target.value) || 1),
-                    ),
-                  })
-                }
+                onChange={(value) => setData((old) => ({ ...old, weeklyTarget: value }))}
               />
             </Field>
             <div className="summary">
