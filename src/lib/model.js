@@ -28,6 +28,22 @@ export function nextCode(items, prefix) {
   );
   return `${prefix}-${String(max + 1).padStart(3, "0")}`;
 }
+export function sortContents(items, order = "id-asc") {
+  const idNumber = (content) => Number(content.code?.split("-").pop()) || 0;
+  const byId = (a, b) => idNumber(a) - idNumber(b);
+  return [...items].sort((a, b) => {
+    if (order === "id-desc") return byId(b, a);
+    if (order === "date-asc" || order === "date-desc") {
+      if (!a.releaseDate) return b.releaseDate ? 1 : byId(a, b);
+      if (!b.releaseDate) return -1;
+      const comparison = a.releaseDate.localeCompare(b.releaseDate);
+      return (order === "date-asc" ? comparison : -comparison) || byId(a, b);
+    }
+    if (order === "updated-desc")
+      return (b.updatedAt || "").localeCompare(a.updatedAt || "") || byId(a, b);
+    return byId(a, b);
+  });
+}
 export function summarize(idea) {
   return [
     ["Idea", idea.title],

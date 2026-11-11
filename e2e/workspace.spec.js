@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { writeFileSync } from "node:fs";
 test("idea modal closes after saving; whole card opens; outside click persists", async ({
   page,
 }) => {
@@ -91,15 +90,6 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     const original = DataTransfer.prototype.setDragImage;
     DataTransfer.prototype.setDragImage = function (element, x, y) {
       window.dragImageTag = element.tagName;
-      window.dragImagePixels =
-        element.tagName === "CANVAS"
-          ? [
-              element.getContext("2d").getImageData(0, 0, 1, 1).data[3],
-              element.getContext("2d").getImageData(20, 20, 1, 1).data[3],
-            ]
-          : null;
-      if (element.tagName === "CANVAS")
-        window.dragImageDataUrl = element.toDataURL("image/png");
       return original.call(this, element, x, y);
     };
   });
@@ -124,14 +114,42 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     .getByRole("listbox", { name: "Choose week" })
     .getByRole("option", { name: "9 Nov – 15 Nov" })
     .click();
+  await page.locator(".day .calendar-item").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    window.testDragData = new DataTransfer();
+    element.dispatchEvent(
+      new DragEvent("dragstart", {
+        bubbles: true,
+        dataTransfer: window.testDragData,
+        clientX: rect.left + 25,
+        clientY: rect.top + 25,
+      }),
+    );
+  });
+  const preview = page.locator(".calendar-drag-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview.locator(".cover")).toBeVisible();
+  const initialX = (await preview.boundingBox()).x;
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        clientX: 700,
+        clientY: 300,
+        dataTransfer: window.testDragData,
+      }),
+    );
+  });
+  await expect
+    .poll(async () => (await preview.boundingBox()).x)
+    .not.toBe(initialX);
+  await preview.screenshot({ path: "test-results/calendar-drag-card.png" });
+  await page.locator(".day .calendar-item").evaluate((element) => {
+    element.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
+  });
+  await expect(preview).toHaveCount(0);
   await page.locator(".calendar-item").dragTo(page.locator(".day").nth(3));
   expect(await page.evaluate(() => window.dragImageTag)).toBe("CANVAS");
-  expect(await page.evaluate(() => window.dragImagePixels)).toEqual([0, 255]);
-  const dragImage = await page.evaluate(() => window.dragImageDataUrl);
-  writeFileSync(
-    "test-results/calendar-drag-card.png",
-    Buffer.from(dragImage.split(",")[1], "base64"),
-  );
   await page.locator(".calendar-item").click();
   await expect(
     page.getByLabel("Scheduled date (WIB)", { exact: true }),
@@ -580,4 +598,43 @@ test("status filter has select all and unselect all at the top", async ({
   await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(
     0,
   );
+});
+
+test("content list sorts by ID and scheduled release date", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Content Plan", exact: true }).click();
+  for (const [idea, date] of [
+    ["IDEA-001 Michelin Guide", "2026-11-13"],
+    ["IDEA-002 Godzilla", "2026-11-10"],
+  ]) {
+    await page
+      .getByRole("button", { name: "Plan content", exact: true })
+      .first()
+      .click();
+    await page.getByRole("button", { name: idea }).click();
+    await page.getByLabel("Scheduled date (WIB)", { exact: true }).fill(date);
+    await page.getByRole("button", { name: "Save & close" }).click();
+  }
+  const codes = () => page.locator(".content-row .id-chip").allTextContents();
+  await expect.poll(codes).toEqual(["CONTENT-001", "CONTENT-002"]);
+  await page.locator('summary[aria-label="Sort content"]').click();
+  await page
+    .getByRole("listbox", { name: "Sort content" })
+    .getByRole("option", { name: "Release · Earliest" })
+    .click();
+  await expect.poll(codes).toEqual(["CONTENT-002", "CONTENT-001"]);
+  await page.locator('summary[aria-label="Sort content"]').click();
+  await page
+    .getByRole("listbox", { name: "Sort content" })
+    .getByRole("option", { name: "Release · Latest" })
+    .click();
+  await expect.poll(codes).toEqual(["CONTENT-001", "CONTENT-002"]);
+  await page.locator('summary[aria-label="Sort content"]').click();
+  await page
+    .getByRole("listbox", { name: "Sort content" })
+    .getByRole("option", { name: "ID · Newest" })
+    .click();
+  await expect.poll(codes).toEqual(["CONTENT-002", "CONTENT-001"]);
 });

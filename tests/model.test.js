@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   nextCode,
+  sortContents,
   summarize,
   metrics,
   readiness,
@@ -17,6 +18,34 @@ test("IDs do not collide after rows are removed", () =>
     nextCode([{ code: "CONTENT-002" }, { code: "CONTENT-008" }], "CONTENT"),
     "CONTENT-009",
   ));
+test("content sort keeps unscheduled posts last and orders IDs numerically", () => {
+  const items = [
+    { code: "CONTENT-010", releaseDate: "", updatedAt: "2026-11-10" },
+    { code: "CONTENT-002", releaseDate: "2026-11-13", updatedAt: "2026-11-09" },
+    { code: "CONTENT-003", releaseDate: "2026-11-10", updatedAt: "2026-11-11" },
+  ];
+  assert.deepEqual(
+    sortContents(items, "id-asc").map((x) => x.code),
+    ["CONTENT-002", "CONTENT-003", "CONTENT-010"],
+  );
+  assert.deepEqual(
+    sortContents(items, "id-desc").map((x) => x.code),
+    ["CONTENT-010", "CONTENT-003", "CONTENT-002"],
+  );
+  assert.deepEqual(
+    sortContents(items, "date-asc").map((x) => x.code),
+    ["CONTENT-003", "CONTENT-002", "CONTENT-010"],
+  );
+  assert.deepEqual(
+    sortContents(items, "date-desc").map((x) => x.code),
+    ["CONTENT-002", "CONTENT-003", "CONTENT-010"],
+  );
+  assert.deepEqual(
+    sortContents(items, "updated-desc").map((x) => x.code),
+    ["CONTENT-003", "CONTENT-010", "CONTENT-002"],
+  );
+  assert.equal(items[0].code, "CONTENT-010");
+});
 test("summary skips empty inputs and preserves user wording", () =>
   assert.equal(
     summarize({

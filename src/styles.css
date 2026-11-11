@@ -3523,6 +3523,22 @@ input[type="checkbox"]:focus-visible {
   width: 130px;
   flex: 0 0 130px;
 }
+.list-toolbar > .dropdown.sort-menu {
+  width: 164px;
+  flex: 0 0 164px;
+}
+.calendar-drag-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 14px 34px #382b4050;
+  opacity: 0.98;
+  will-change: transform;
+}
 .week-picker .dropdown:first-child {
   min-width: 76px;
 }
@@ -3540,6 +3556,10 @@ input[type="checkbox"]:focus-visible {
   .list-toolbar > .dropdown {
     width: 120px;
     flex-basis: 120px;
+  }
+  .list-toolbar > .dropdown.sort-menu {
+    width: 164px;
+    flex-basis: 164px;
   }
   .week-picker .dropdown:nth-child(2) {
     flex: 1;

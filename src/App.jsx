@@ -33,7 +33,7 @@ import {
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
 import Dropdown from "./components/Dropdown.jsx";
-import { contentDragPreview } from "./lib/dragPreview.js";
+import { startCardDrag } from "./lib/dragPreview.js";
 import CarouselSlides from "./components/CarouselSlides.jsx";
 const ScriptEditor = lazy(() => import("./components/ScriptEditor.jsx"));
 import {
@@ -41,6 +41,7 @@ import {
   STATUS_COLORS,
   uuid,
   nextCode,
+  sortContents,
   summarize,
   newContent,
   seed,
@@ -127,6 +128,7 @@ export default function App() {
     [modal, setModal] = useState(null),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All"),
+    [sortBy, setSortBy] = useState("id-asc"),
     [statuses, setStatuses] = useState([]),
     [selected, setSelected] = useState([]),
     [week, setWeek] = useState(mondayOf()),
@@ -136,8 +138,10 @@ export default function App() {
     [loadError, setLoadError] = useState("");
   const timer = useRef(),
     generation = useRef(0),
-    toastTimer = useRef();
+    toastTimer = useRef(),
+    dragCleanup = useRef(null);
   useEffect(() => setSelected([]), [view]);
+  useEffect(() => () => dragCleanup.current?.(), []);
   const notify = (message) => {
     setToast(message);
     clearTimeout(toastTimer.current);
@@ -290,18 +294,23 @@ export default function App() {
       0,
       data.ideas.findIndex((entry) => entry.id === ideaId),
     );
-  const planned = data.contents.filter(
-    (c) =>
-      (!statuses.length || statuses.includes(c.status)) &&
-      `${c.code} ${c.title}`.toLowerCase().includes(query.toLowerCase()) &&
-      (filter === "All" ||
-        (filter === "Unscheduled"
-          ? !c.releaseDate
-          : filter === "Overdue"
-            ? c.releaseDate && c.releaseDate < today && c.status !== "Published"
-            : filter === "This week"
-              ? inWeek(c.releaseDate, week)
-              : c.status === filter)),
+  const planned = sortContents(
+    data.contents.filter(
+      (c) =>
+        (!statuses.length || statuses.includes(c.status)) &&
+        `${c.code} ${c.title}`.toLowerCase().includes(query.toLowerCase()) &&
+        (filter === "All" ||
+          (filter === "Unscheduled"
+            ? !c.releaseDate
+            : filter === "Overdue"
+              ? c.releaseDate &&
+                c.releaseDate < today &&
+                c.status !== "Published"
+              : filter === "This week"
+                ? inWeek(c.releaseDate, week)
+                : c.status === filter)),
+    ),
+    sortBy,
   );
   const upcoming = data.contents
     .filter((c) => c.releaseDate && c.status !== "Published")
@@ -873,6 +882,21 @@ export default function App() {
                       ))}
                     </div>
                   </StatusFilter>
+                  {!calendar && (
+                    <Dropdown
+                      label="Sort content"
+                      className="sort-menu"
+                      value={sortBy}
+                      onChange={setSortBy}
+                      options={[
+                        { value: "id-asc", label: "ID · Oldest" },
+                        { value: "id-desc", label: "ID · Newest" },
+                        { value: "date-asc", label: "Release · Earliest" },
+                        { value: "date-desc", label: "Release · Latest" },
+                        { value: "updated-desc", label: "Recently updated" },
+                      ]}
+                    />
+                  )}
                   <div className="segmented">
                     <button
                       className={!calendar ? "selected" : ""}
@@ -912,6 +936,8 @@ export default function App() {
                           }}
                           onDrop={(e) => {
                             e.preventDefault();
+                            dragCleanup.current?.();
+                            dragCleanup.current = null;
                             moveContent(
                               e.dataTransfer.getData("text/content-id"),
                               d,
@@ -944,15 +970,12 @@ export default function App() {
                                     c.id,
                                   );
                                   e.dataTransfer.effectAllowed = "move";
-                                  e.dataTransfer.setDragImage(
-                                    contentDragPreview(
-                                      e.currentTarget,
-                                      c,
-                                      coverIndexFor(c.ideaId),
-                                    ),
-                                    70,
-                                    35,
-                                  );
+                                  dragCleanup.current?.();
+                                  dragCleanup.current = startCardDrag(e);
+                                }}
+                                onDragEnd={() => {
+                                  dragCleanup.current?.();
+                                  dragCleanup.current = null;
                                 }}
                                 className="calendar-item"
                                 onClick={() => openContent(c)}
