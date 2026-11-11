@@ -3348,13 +3348,13 @@ input[type="checkbox"]:focus-visible {
   .modal.wide,
   .script-modal {
     width: calc(100vw - 24px);
-    height: calc(100dvh - 32px);
-    max-height: calc(100dvh - 32px);
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
     border: 1px solid #e0dbd1;
     border-radius: 16px;
   }
   .modal.idea-picker-modal {
-    height: min(500px, calc(100dvh - 32px));
+    height: min(500px, calc(100dvh - 48px));
   }
   .content-row {
     display: grid;
