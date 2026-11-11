@@ -452,6 +452,7 @@ export default function App({ cloudUser = null }) {
           </div>
           <button
             className="profile"
+            aria-label="Open profile and workspace settings"
             onClick={() => setModal({ type: "settings" })}
           >
             <span
@@ -466,6 +467,7 @@ export default function App({ cloudUser = null }) {
               {data.workspaceName}
               <small>Personal workspace</small>
             </span>
+            <span className="profile-label-mobile">Profile</span>
             <Settings size={16} />
           </button>
         </aside>
@@ -1587,8 +1589,8 @@ export default function App({ cloudUser = null }) {
         )}
         {modal?.type === "settings" && (
           <Modal
-            title="Workspace settings"
-            subtitle="PERSONAL STUDIO"
+            title="Profile & workspace"
+            subtitle="ACCOUNT SETTINGS"
             onClose={() => setModal(null)}
           >
             <Field label="Workspace name">
