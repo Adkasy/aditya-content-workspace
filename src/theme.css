@@ -51,7 +51,6 @@ html[data-theme="dark"] .sidebar nav button:hover { background: #2e2a3c; color: 
 html[data-theme="dark"] .profile { color: #eee8ed; }
 html[data-theme="dark"] .sidebar .profile { background: #252530; border-color: #47414f; }
 html[data-theme="dark"] .sidebar .profile:hover { background: #342b40; border-color: #9f79c4; }
-html[data-theme="dark"] .sidebar .profile small { color: #b0a9b7; }
 html[data-theme="dark"] .topbar,
 html[data-theme="dark"] .page-footer { border-color: #383742; color: #9996a3; }
 html[data-theme="dark"] .subheading { color: #ada9b3; }

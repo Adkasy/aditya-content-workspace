@@ -29,7 +29,6 @@ import {
   Flag,
   Building2,
   Utensils,
-  Settings,
   Upload,
   Sun,
   Moon,
@@ -264,7 +263,7 @@ export default function App({ accessToken = "" }) {
       setSaveState("saved");
       return;
     }
-    if (!data.workspaceName.trim()) {
+    if (!data.workspaceName.trim() || !data.profileName.trim()) {
       setSaveState("error");
       return;
     }
@@ -448,6 +447,10 @@ export default function App({ accessToken = "" }) {
     setModal({ type: "content", id: c.id });
   }
   async function saveNow() {
+    if (!data.profileName.trim()) {
+      notify("Profile name cannot be empty.");
+      return false;
+    }
     if (!data.workspaceName.trim()) {
       notify("Workspace name cannot be empty.");
       return false;
@@ -572,12 +575,7 @@ export default function App({ accessToken = "" }) {
               }}
               aria-hidden="true"
             />
-            <span>
-              {data.workspaceName}
-              <small>Personal workspace</small>
-            </span>
-            <span className="profile-label-mobile">Profile</span>
-            <Settings size={16} />
+            <span className="profile-name">{data.profileName}</span>
           </button>
         </aside>
         <main className="main">
@@ -1683,6 +1681,16 @@ export default function App({ accessToken = "" }) {
             subtitle="ACCOUNT SETTINGS"
             onClose={() => setModal(null)}
           >
+            <Field label="Profile name">
+              <input
+                maxLength={32}
+                required
+                value={data.profileName}
+                onChange={(e) =>
+                  setData({ ...data, profileName: e.target.value })
+                }
+              />
+            </Field>
             <Field label="Workspace name">
               <input
                 maxLength={24}

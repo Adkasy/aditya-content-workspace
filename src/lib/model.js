@@ -165,6 +165,7 @@ export function safeUrl(value) {
 export const seed = () => ({
   schemaVersion: 1,
   workspaceName: "Aditya",
+  profileName: "Aditya",
   weeklyTarget: 3,
   ideas: [],
   contents: [],
@@ -174,6 +175,7 @@ export function validateBackup(value) {
   if (
     value?.schemaVersion !== 1 ||
     typeof value.workspaceName !== "string" ||
+    typeof value.profileName !== "string" ||
     !Number.isInteger(value.weeklyTarget) ||
     value.weeklyTarget < 1 ||
     value.weeklyTarget > 100 ||
@@ -279,6 +281,7 @@ export function migrateWorkspace(value) {
   };
   return {
     ...value,
+    profileName: typeof value.profileName === "string" ? value.profileName : value.workspaceName,
     contents: value.contents.map((c) => ({
       ...c,
       code: c.code?.replace(/^VID-(\d+)$/, "CONTENT-$1"),

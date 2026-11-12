@@ -201,15 +201,7 @@ a {
   text-align: left;
   font-size: 13px;
 }
-.profile > svg {
-  margin-left: auto;
-}
-.profile small {
-  font-size: 10px;
-  display: block;
-  color: #888;
-  margin-top: 3px;
-}
+.profile-name { min-width: 0; font-weight: 700; }
 .avatar {
   width: 36px;
   height: 36px;
@@ -2781,6 +2773,7 @@ h1 {
   border-radius: 50%;
   border: 2px solid #fff;
   box-shadow: 0 2px 7px #392d2522;
+  flex-shrink: 0;
 }
 .portrait-0 {
   background-position: 0 0;
@@ -3654,15 +3647,12 @@ input[type="checkbox"]:focus-visible {
 }
 
 /* Compact dashboard controls */
-.profile-label-mobile { display: none; }
 @media (max-width: 800px) {
   .sidebar { position: relative; }
-  .sidebar .wordmark { max-width: calc(100% - 125px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sidebar .profile { display: flex; position: absolute; top: 17px; right: 20px; width: auto; margin: 0; padding: 5px 9px 5px 5px; gap: 7px; border: 1px solid #e4dbcf; border-radius: 11px; background: #fffdf8; font-size: 12px; }
+  .sidebar .wordmark { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar .profile { display: flex; position: absolute; top: 17px; right: 20px; width: auto; max-width: 46%; margin: 0; padding: 5px 9px 5px 5px; gap: 7px; border: 1px solid #e4dbcf; border-radius: 11px; background: #fffdf8; font-size: 12px; }
   .sidebar .profile:hover { border-color: #b993d4; background: #f6effa; }
-  .sidebar .profile > span:nth-child(2) { display: none; }
-  .sidebar .profile-label-mobile { display: inline; }
-  .sidebar .profile > svg { margin-left: 1px; }
+  .sidebar .profile > span:nth-child(2) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar .profile .portrait { width: 30px; height: 30px; }
 }
 @media (max-width: 560px) {

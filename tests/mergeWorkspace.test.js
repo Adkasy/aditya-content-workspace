@@ -5,9 +5,19 @@ import { mergeWorkspace } from "../src/lib/mergeWorkspace.js";
 const base = () => ({
   schemaVersion: 1,
   workspaceName: "Studio",
+  profileName: "Aditya",
   weeklyTarget: 3,
   ideas: [{ id: "i1", title: "Idea" }],
   contents: [{ id: "c1", ideaId: "i1", title: "Title", caption: "" }],
+});
+
+test("profile and workspace names merge independently across devices", () => {
+  const original = base();
+  const draft = { ...original, profileName: "Adi" };
+  const remote = { ...original, workspaceName: "Life at 30" };
+  const merged = mergeWorkspace(original, draft, remote);
+  assert.equal(merged.profileName, "Adi");
+  assert.equal(merged.workspaceName, "Life at 30");
 });
 
 test("changes in two devices merge by field and preserve new records", () => {

@@ -142,6 +142,7 @@ test("date fields display day before month with a readable month name", () => {
 });
 test("new workspaces start empty and content begins as a draft", () => {
   const d = seed();
+  assert.equal(d.profileName, "Aditya");
   assert.equal(d.ideas.length, 0);
   assert.equal(d.contents.length, 0);
   const c = newContent(workspaceWithIdea().ideas[0], []);
@@ -151,6 +152,14 @@ test("new workspaces start empty and content begins as a draft", () => {
   assert.equal(c.status, "Planned");
   assert.ok(!Number.isNaN(Date.parse(c.createdAt)));
   assert.equal(c.updatedAt, c.createdAt);
+});
+test("older workspace data keeps its name as the initial profile name", () => {
+  const d = workspaceWithIdea();
+  const name = d.workspaceName;
+  delete d.profileName;
+  const migrated = validateBackup(d);
+  assert.equal(migrated.workspaceName, name);
+  assert.equal(migrated.profileName, name);
 });
 test("backup roundtrips and rejects orphan references and executable links", () => {
   const d = workspaceWithIdea();
