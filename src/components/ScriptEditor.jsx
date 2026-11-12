@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
+import { TextStyle, Color } from "@tiptap/extension-text-style";
+import Highlight from "@tiptap/extension-highlight";
 import {
   Bold,
   Italic,
@@ -13,11 +16,27 @@ import {
   Redo2,
   Copy,
   Check,
+  Highlighter,
+  RotateCcw,
 } from "lucide-react";
 import { docText } from "../lib/model.js";
+const textColors = [
+  ["Purple", "var(--script-purple, #81539e)"],
+  ["Orange", "var(--script-orange, #a65225)"],
+  ["Teal", "var(--script-teal, #246f65)"],
+  ["Blue", "var(--script-blue, #2c6398)"],
+  ["Rose", "var(--script-rose, #9f4764)"],
+];
+const highlightColors = [
+  ["Yellow", "var(--script-highlight-yellow, #fff0b8)"],
+  ["Lavender", "var(--script-highlight-lavender, #eadbff)"],
+  ["Mint", "var(--script-highlight-mint, #d7f1ea)"],
+  ["Peach", "var(--script-highlight-peach, #ffe0ce)"],
+  ["Sky", "var(--script-highlight-sky, #dceafe)"],
+];
 const markdownSyntax =
   /(^|\s)(\*\*[^*\n]+\*\*|\*[^*\n]+\*|_[^_\n]+_)(?=\s|[.,!?;:]|$)|^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```)|\[[^\]]+\]\([^)]+\)/m;
-const richHtml = /<(strong|b|em|i|u|h[1-6]|ul|ol|li|blockquote|pre|code)\b/i;
+const richHtml = /<(strong|b|em|i|u|h[1-6]|ul|ol|li|blockquote|pre|code|mark)\b|<span\b[^>]*style=["'][^"']*(?:color|background)/i;
 const PasteMarkdown = Extension.create({
   name: "pasteMarkdown",
   addProseMirrorPlugins() {
@@ -38,8 +57,10 @@ const PasteMarkdown = Extension.create({
   },
 });
 export default function ScriptEditor({ content, onChange, copy, notify }) {
+  const [openPalette, setOpenPalette] = useState(null);
+  const toolbarRef = useRef(null);
   const editor = useEditor({
-    extensions: [StarterKit, Markdown, PasteMarkdown],
+    extensions: [StarterKit, TextStyle, Color, Highlight.configure({ multicolor: true }), Markdown, PasteMarkdown],
     content: content.script,
     editorProps: {
       attributes: { "aria-label": "Script editor", class: "script-editor" },
@@ -56,7 +77,41 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
       return "paragraph";
     },
   });
+  const activeColors = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      text: editor?.getAttributes("textStyle").color || null,
+      highlight: editor?.getAttributes("highlight").color || null,
+    }),
+  });
+  useEffect(() => {
+    if (!openPalette) return;
+    const onPointerDown = (event) => {
+      if (!toolbarRef.current?.contains(event.target)) setOpenPalette(null);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpenPalette(null);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [openPalette]);
   if (!editor) return null;
+  const chooseColor = (value) => {
+    if (openPalette === "text") {
+      if (value) editor.chain().focus().setColor(value).run();
+      else editor.chain().focus().unsetColor().run();
+    } else if (value) editor.chain().focus().setHighlight({ color: value }).run();
+    else editor.chain().focus().unsetHighlight().run();
+    setOpenPalette(null);
+  };
   const toolbar = [
     ["Bold", Bold, "bold", () => editor.chain().focus().toggleBold().run()],
     [
@@ -112,7 +167,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
         </p>
       )}
       <div className="editor-shell">
-        <div className="toolbar">
+        <div className="toolbar" ref={toolbarRef}>
           <select
             aria-label="Text style"
             title="Text style"
@@ -140,6 +195,50 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
               <Icon size={17} />
             </button>
           ))}
+          <span className="toolbar-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="color-trigger"
+            aria-label="Text color"
+            title="Text color"
+            aria-expanded={openPalette === "text"}
+            onClick={() => setOpenPalette(openPalette === "text" ? null : "text")}
+          >
+            <span className="color-letter" style={{ "--swatch": activeColors?.text || "var(--script-purple)" }}>A</span>
+          </button>
+          <button
+            type="button"
+            className="color-trigger"
+            aria-label="Highlight color"
+            title="Highlight color"
+            aria-expanded={openPalette === "highlight"}
+            onClick={() => setOpenPalette(openPalette === "highlight" ? null : "highlight")}
+          >
+            <Highlighter size={17} />
+            <span className="highlight-indicator" style={{ "--swatch": activeColors?.highlight || "var(--script-highlight-yellow)" }} />
+          </button>
+          {openPalette && (
+            <div className="color-panel" role="group" aria-label={openPalette === "text" ? "Text colors" : "Highlight colors"}>
+              <span className="color-panel-label">{openPalette === "text" ? "Text color" : "Highlight"}</span>
+              <div className="color-swatches">
+                <button type="button" className="color-reset" aria-label={openPalette === "text" ? "Reset text color" : "Remove highlight"} title={openPalette === "text" ? "Default text color" : "No highlight"} onClick={() => chooseColor(null)}>
+                  <RotateCcw size={14} />
+                </button>
+                {(openPalette === "text" ? textColors : highlightColors).map(([name, value]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="color-swatch"
+                    style={{ "--swatch": value }}
+                    aria-label={`${name} ${openPalette === "text" ? "text" : "highlight"}`}
+                    aria-pressed={(openPalette === "text" ? activeColors?.text : activeColors?.highlight) === value}
+                    title={name}
+                    onClick={() => chooseColor(value)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <div className="editor-scroll">
           <EditorContent editor={editor} />
