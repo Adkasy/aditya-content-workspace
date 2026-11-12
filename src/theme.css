@@ -51,6 +51,7 @@ html[data-theme="dark"] .sidebar nav button:hover { background: #2e2a3c; color: 
 html[data-theme="dark"] .profile { color: #eee8ed; }
 html[data-theme="dark"] .sidebar .profile { background: #252530; border-color: #47414f; }
 html[data-theme="dark"] .sidebar .profile:hover { background: #342b40; border-color: #9f79c4; }
+html[data-theme="dark"] .sidebar .profile small { color: #b0a9b7; }
 html[data-theme="dark"] .topbar,
 html[data-theme="dark"] .page-footer { border-color: #383742; color: #9996a3; }
 html[data-theme="dark"] .subheading { color: #ada9b3; }
@@ -112,6 +113,9 @@ html[data-theme="dark"] .sidebar-note p { color: #5a4226; }
 /* Content cards and calendar */
 html[data-theme="dark"] .idea-card:hover,
 html[data-theme="dark"] .content-row:hover { border-color: #9473b8; box-shadow: 0 5px 20px #09091045; }
+html[data-theme="dark"] .select-card { background: #2b2934; }
+html[data-theme="dark"] .select-card input { background: #252630; border-color: #b3a7b9; }
+html[data-theme="dark"] .select-card input:checked { background: #a377ce; border-color: #a377ce; }
 html[data-theme="dark"] .content-cover-trigger { background: transparent; }
 html[data-theme="dark"] .search { background: #242530; border-color: #45434f; color: #b5afba; }
 html[data-theme="dark"] .search input { background: transparent; color: #f4eee9; }
@@ -195,6 +199,7 @@ html[data-theme="dark"] .editor-shell,
 html[data-theme="dark"] .script-modal .editor-shell { background: #1b1c26; border-color: #4d4656; }
 html[data-theme="dark"] .toolbar,
 html[data-theme="dark"] .script-modal .toolbar { background: #292735; border-color: #45404e; }
+html[data-theme="dark"] .toolbar select { background: #343240; border-color: #62596e; color: #f2eaf2; }
 html[data-theme="dark"] .toolbar button:hover { background: #40344e; }
 html[data-theme="dark"] .toolbar button[aria-pressed="true"] { background: #543a72; color: #f1dcff; }
 html[data-theme="dark"] .script-editor { color: #f1eaf1; caret-color: #efb66b; }

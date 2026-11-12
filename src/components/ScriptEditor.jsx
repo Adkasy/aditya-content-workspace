@@ -1,4 +1,4 @@
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 import { Plugin } from "@tiptap/pm/state";
@@ -6,9 +6,9 @@ import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
   Italic,
+  Underline,
   List,
   ListOrdered,
-  Heading2,
   Undo2,
   Redo2,
   Copy,
@@ -17,7 +17,7 @@ import {
 import { docText } from "../lib/model.js";
 const markdownSyntax =
   /(^|\s)(\*\*[^*\n]+\*\*|\*[^*\n]+\*|_[^_\n]+_)(?=\s|[.,!?;:]|$)|^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```)|\[[^\]]+\]\([^)]+\)/m;
-const richHtml = /<(strong|b|em|i|h[1-6]|ul|ol|li|blockquote|pre|code)\b/i;
+const richHtml = /<(strong|b|em|i|u|h[1-6]|ul|ol|li|blockquote|pre|code)\b/i;
 const PasteMarkdown = Extension.create({
   name: "pasteMarkdown",
   addProseMirrorPlugins() {
@@ -47,6 +47,15 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
     onUpdate: ({ editor }) =>
       onChange({ script: editor.getJSON(), scriptFinal: false }),
   });
+  const headingLevel = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      if (!editor) return "paragraph";
+      for (let level = 1; level <= 6; level++)
+        if (editor.isActive("heading", { level })) return String(level);
+      return "paragraph";
+    },
+  });
   if (!editor) return null;
   const toolbar = [
     ["Bold", Bold, "bold", () => editor.chain().focus().toggleBold().run()],
@@ -56,12 +65,7 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
       "italic",
       () => editor.chain().focus().toggleItalic().run(),
     ],
-    [
-      "Heading",
-      Heading2,
-      "heading",
-      () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-    ],
+    ["Underline", Underline, "underline", () => editor.chain().focus().toggleUnderline().run()],
     [
       "Bullet list",
       List,
@@ -109,9 +113,25 @@ export default function ScriptEditor({ content, onChange, copy, notify }) {
       )}
       <div className="editor-shell">
         <div className="toolbar">
+          <select
+            aria-label="Text style"
+            title="Text style"
+            value={headingLevel || "paragraph"}
+            onChange={(event) => {
+              const level = Number(event.target.value);
+              if (level) editor.chain().focus().setHeading({ level }).run();
+              else editor.chain().focus().setParagraph().run();
+            }}
+          >
+            <option value="paragraph">Normal text</option>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>Heading {level}</option>
+            ))}
+          </select>
           {toolbar.map(([label, Icon, active, run]) => (
             <button
               key={label}
+              type="button"
               aria-label={label}
               title={label}
               aria-pressed={!!active && editor.isActive(active)}
