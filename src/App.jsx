@@ -31,6 +31,9 @@ import {
   Utensils,
   Settings,
   Upload,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import Modal, { ModalContext } from "./components/Modal.jsx";
 import WeekPicker from "./components/WeekPicker.jsx";
@@ -60,6 +63,7 @@ import {
 import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
 import { cloudConfigured } from "./lib/supabase.js";
 import { mergeWorkspace, sameWorkspace } from "./lib/mergeWorkspace.js";
+import { THEME_KEY, readThemePreference, resolvedTheme } from "./lib/theme.js";
 
 const fmt = (d) =>
   d
@@ -190,6 +194,7 @@ function CalendarCardBody({ content, coverIndex }) {
 
 export default function App({ accessToken = "" }) {
   const [data, setData] = useState(null),
+    [themePreference, setThemePreference] = useState(readThemePreference),
     [view, setView] = useState("dashboard"),
     [modal, setModal] = useState(null),
     [query, setQuery] = useState(""),
@@ -209,6 +214,20 @@ export default function App({ accessToken = "" }) {
     toastTimer = useRef(),
     dragCleanup = useRef(null),
     suppressCalendarClick = useRef(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = resolvedTheme(themePreference, media.matches);
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute(
+        "content", theme === "dark" ? "#15151d" : "#f9f7ef",
+      );
+    };
+    try { window.localStorage.setItem(THEME_KEY, themePreference); } catch { /* Storage is optional. */ }
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [themePreference]);
   useEffect(() => setSelected([]), [view]);
   useEffect(() => () => dragCleanup.current?.(), []);
   const notify = (message) => {
@@ -1677,6 +1696,25 @@ export default function App({ accessToken = "" }) {
             <p className="text-xs text-stone-500 mb-5">
               {data.workspaceName.length}/24 characters
             </p>
+            <Field label="Appearance" as="div">
+              <div className="theme-options" role="group" aria-label="Appearance">
+                {[
+                  ["light", Sun, "Light"],
+                  ["dark", Moon, "Dark"],
+                  ["system", Monitor, "System"],
+                ].map(([value, Icon, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={themePreference === value}
+                    onClick={() => setThemePreference(value)}
+                  >
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Field>
             <Field label="Profile avatar" as="div">
               <div className="avatar-options">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
