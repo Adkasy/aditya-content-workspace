@@ -227,6 +227,11 @@ export default function App({ accessToken = "" }) {
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
   }, [themePreference]);
+  useEffect(() => {
+    const name = data?.workspaceName?.trim();
+    document.title = name ? `${name} — Content Workspace` : "Content Workspace";
+    return () => { document.title = "Content Workspace"; };
+  }, [data?.workspaceName]);
   useEffect(() => setSelected([]), [view]);
   useEffect(() => () => dragCleanup.current?.(), []);
   const notify = (message) => {
