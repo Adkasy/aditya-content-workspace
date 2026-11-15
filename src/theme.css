@@ -101,6 +101,21 @@ html[data-theme="dark"] .idea-footer,
 html[data-theme="dark"] .compact-row,
 html[data-theme="dark"] .page-footer,
 html[data-theme="dark"] .record-meta { border-color: #393844; }
+html[data-theme="dark"] .dashboard-grid .compact-row,
+html[data-theme="dark"] .dashboard-grid .attention-card {
+  background: #292a36;
+  border-color: #494653;
+}
+html[data-theme="dark"] .dashboard-grid .attention-card .compact-row {
+  background: transparent;
+  border: 0;
+}
+html[data-theme="dark"] .dashboard-grid .compact-row button.block { color: #f3eee9; }
+html[data-theme="dark"] .dashboard-grid .compact-row button.block:hover { color: #dcb8f2; }
+html[data-theme="dark"] .dashboard-grid .attention-card .attention-note {
+  border-color: #494653;
+  color: #e1ad92;
+}
 html[data-theme="dark"] .pipeline-row > div { background: #32323e; }
 html[data-theme="dark"] .bars span { color: #b9b4c1; }
 html[data-theme="dark"] .purple-bg { background: #a87bd5; }
