@@ -1034,9 +1034,15 @@ a {
   margin-top: 12px;
 }
 .calendar-item b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: 2.7em;
+  overflow: hidden;
   font-size: 11px;
   font-weight: 550;
-  word-break: break-word;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .calendar-item small {
   font-size: 9px;
@@ -2076,6 +2082,9 @@ body {
   }
   .calendar-item .status {
     font-size: 10px;
+  }
+  .calendar-item b {
+    height: auto;
   }
   .day > p,
   .day > strong {
