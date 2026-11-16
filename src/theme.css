@@ -111,6 +111,19 @@ html[data-theme="dark"] .idea-post-count.unused {
   border-color: #514b58;
   color: #d0c4cd;
 }
+html[data-theme="dark"] .pagination { color: #b9b0bc; }
+html[data-theme="dark"] .pagination-step,
+html[data-theme="dark"] .pagination-jump input {
+  background: #292a36;
+  border-color: #4b4655;
+  color: #f1e9ef;
+}
+html[data-theme="dark"] .pagination-step:not(:disabled):hover {
+  background: #403327;
+  border-color: #a4774c;
+  color: #ffd9b4;
+}
+html[data-theme="dark"] .pagination-jump input:focus-visible { border-color: #ad8ac9; }
 html[data-theme="dark"] .dashboard-grid .compact-row,
 html[data-theme="dark"] .dashboard-grid .attention-card {
   background: #292a36;

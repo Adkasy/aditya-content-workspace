@@ -162,6 +162,75 @@ function PlanViewSwitch({ calendar, onChange, className = "" }) {
     </div>
   );
 }
+function Pagination({ page, total, pageSize, onChange, label }) {
+  const pageCount = Math.ceil(total / pageSize);
+  const [draft, setDraft] = useState(String(page));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setDraft(String(page));
+  }, [page, editing]);
+  if (pageCount <= 1) return null;
+  const goToDraft = (raw) => {
+    const parsed = Number(raw);
+    if (raw.trim() && Number.isInteger(parsed)) {
+      onChange(Math.max(1, Math.min(pageCount, parsed)));
+    } else {
+      setDraft(String(page));
+    }
+    setEditing(false);
+  };
+  return (
+    <nav className="pagination" aria-label={`${label} pages`}>
+      <span className="pagination-range">
+        Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)}
+        {` of ${total} ${label}`}
+      </span>
+      <div className="pagination-controls">
+        <button
+          type="button"
+          className="pagination-step"
+          aria-label="Previous page"
+          disabled={page === 1}
+          onClick={() => onChange(page - 1)}
+        >
+          <ChevronLeft size={16} /> <span>Previous</span>
+        </button>
+        <label className="pagination-jump">
+          <span>Page</span>
+          <input
+            aria-label={`Go to ${label} page`}
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max={pageCount}
+            value={draft}
+            onFocus={() => setEditing(true)}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={(event) => goToDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                event.currentTarget.value = String(page);
+                setDraft(String(page));
+                event.currentTarget.blur();
+              }
+            }}
+          />
+          <span>of {pageCount}</span>
+        </label>
+        <button
+          type="button"
+          className="pagination-step"
+          aria-label="Next page"
+          disabled={page === pageCount}
+          onClick={() => onChange(page + 1)}
+        >
+          <span>Next</span> <ChevronRight size={16} />
+        </button>
+      </div>
+    </nav>
+  );
+}
 function Cover({ content, index = 0, large = false }) {
   const Icon = icons[index % 4];
   return content?.thumbnail ? (
@@ -198,6 +267,8 @@ export default function App({ accessToken = "" }) {
     [modal, setModal] = useState(null),
     [query, setQuery] = useState(""),
     [ideaUsage, setIdeaUsage] = useState("all"),
+    [ideaPage, setIdeaPage] = useState(1),
+    [planPage, setPlanPage] = useState(1),
     [filter, setFilter] = useState("All"),
     [sortBy, setSortBy] = useState("id-asc"),
     [statuses, setStatuses] = useState([]),
@@ -437,6 +508,12 @@ export default function App({ accessToken = "" }) {
         (ideaUsage === "unused" ? count === 0 : count > 0))
     );
   });
+  const ideaPageCount = Math.max(1, Math.ceil(visibleIdeas.length / 12));
+  const currentIdeaPage = Math.min(ideaPage, ideaPageCount);
+  const pageIdeas = visibleIdeas.slice(
+    (currentIdeaPage - 1) * 12,
+    currentIdeaPage * 12,
+  );
   const planned = sortContents(
     data.contents.filter(
       (c) =>
@@ -454,6 +531,12 @@ export default function App({ accessToken = "" }) {
                 : c.status === filter)),
     ),
     sortBy,
+  );
+  const planPageCount = Math.max(1, Math.ceil(planned.length / 15));
+  const currentPlanPage = Math.min(planPage, planPageCount);
+  const pagePosts = planned.slice(
+    (currentPlanPage - 1) * 15,
+    currentPlanPage * 15,
   );
   const upcoming = data.contents
     .filter((c) => c.releaseDate && c.status !== "Published")
@@ -629,7 +712,7 @@ export default function App({ accessToken = "" }) {
                 <Plus size={17} />
                 {view === "plan" ? "Plan content" : "Add idea"}
               </button>
-              {view === "plan" && <PlanViewSwitch calendar={calendar} onChange={setCalendar} className="mobile-plan-switch" />}
+              {view === "plan" && <PlanViewSwitch calendar={calendar} onChange={(value) => { setCalendar(value); setSelected([]); }} className="mobile-plan-switch" />}
             </div>
             {view === "dashboard" && (
               <>
@@ -876,6 +959,7 @@ export default function App({ accessToken = "" }) {
                       value={query}
                       onChange={(e) => {
                         setQuery(e.target.value);
+                        setIdeaPage(1);
                         setSelected([]);
                       }}
                     />
@@ -891,6 +975,7 @@ export default function App({ accessToken = "" }) {
                     ]}
                     onChange={(value) => {
                       setIdeaUsage(value);
+                      setIdeaPage(1);
                       setSelected([]);
                     }}
                   />
@@ -902,13 +987,14 @@ export default function App({ accessToken = "" }) {
                 </div>
                 <SelectionBar
                   selected={selected}
-                  ids={visibleIdeas.map((i) => i.id)}
+                  ids={pageIdeas.map((i) => i.id)}
                   onSelect={setSelected}
                   onDelete={() => requestDelete("idea", selected)}
                   label="ideas"
+                  pageOnly={visibleIdeas.length > 12}
                 />
                 <div className="idea-grid">
-                  {visibleIdeas.map((i) => (
+                  {pageIdeas.map((i) => (
                       <article
                         className="idea-card"
                         key={i.id}
@@ -1001,6 +1087,16 @@ export default function App({ accessToken = "" }) {
                     }
                   />
                 )}
+                <Pagination
+                  page={currentIdeaPage}
+                  total={visibleIdeas.length}
+                  pageSize={12}
+                  label="ideas"
+                  onChange={(page) => {
+                    setIdeaPage(page);
+                    setSelected([]);
+                  }}
+                />
               </>
             )}
             {view === "plan" && (
@@ -1012,13 +1108,21 @@ export default function App({ accessToken = "" }) {
                       aria-label="Search content"
                       placeholder="Search content title or ID…"
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setPlanPage(1);
+                        setSelected([]);
+                      }}
                     />
                   </div>
                   <Dropdown
                     label="Schedule filter"
                     value={filter}
-                    onChange={setFilter}
+                    onChange={(value) => {
+                      setFilter(value);
+                      setPlanPage(1);
+                      setSelected([]);
+                    }}
                     options={["All", "This week", "Overdue", "Unscheduled"].map(
                       (s) => ({ value: s, label: s }),
                     )}
@@ -1032,13 +1136,15 @@ export default function App({ accessToken = "" }) {
                         <span>Statuses</span>
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setPlanPage(1);
+                            setSelected([]);
                             setStatuses(
                               statuses.length === STATUSES.length
                                 ? []
                                 : [...STATUSES],
-                            )
-                          }
+                            );
+                          }}
                         >
                           {statuses.length === STATUSES.length
                             ? "Unselect all"
@@ -1050,13 +1156,15 @@ export default function App({ accessToken = "" }) {
                           <input
                             type="checkbox"
                             checked={statuses.includes(status)}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              setPlanPage(1);
+                              setSelected([]);
                               setStatuses((old) =>
                                 e.target.checked
                                   ? [...old, status]
                                   : old.filter((s) => s !== status),
-                              )
-                            }
+                              );
+                            }}
                           />
                           <Status value={status} />
                         </label>
@@ -1068,7 +1176,11 @@ export default function App({ accessToken = "" }) {
                       label="Sort content"
                       className="sort-menu"
                       value={sortBy}
-                      onChange={setSortBy}
+                      onChange={(value) => {
+                        setSortBy(value);
+                        setPlanPage(1);
+                        setSelected([]);
+                      }}
                       options={[
                         { value: "id-asc", label: "ID · Oldest" },
                         { value: "id-desc", label: "ID · Newest" },
@@ -1078,17 +1190,18 @@ export default function App({ accessToken = "" }) {
                       ]}
                     />
                   )}
-                  <PlanViewSwitch calendar={calendar} onChange={setCalendar} className="desktop-plan-switch" />
+                  <PlanViewSwitch calendar={calendar} onChange={(value) => { setCalendar(value); setSelected([]); }} className="desktop-plan-switch" />
                 </div>
                 <SelectionBar
                   selected={selected}
-                  ids={data.contents.map((c) => c.id)}
+                  ids={(calendar ? data.contents : pagePosts).map((c) => c.id)}
                   onSelect={setSelected}
                   onDelete={() => requestDelete("content", selected)}
                   label="posts"
+                  pageOnly={!calendar && planned.length > 15}
                 />
                 {(calendar || filter === "This week") && (
-                  <div className="mb-5"><WeekPicker value={week} onChange={setWeek} navigation={calendar} /></div>
+                  <div className="mb-5"><WeekPicker value={week} onChange={(value) => { setWeek(value); setPlanPage(1); setSelected([]); }} navigation={calendar} /></div>
                 )}
                 {calendar ? (
                   <div className="calendar-grid">
@@ -1164,7 +1277,7 @@ export default function App({ accessToken = "" }) {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {planned.map((c) => (
+                    {pagePosts.map((c) => (
                       <article
                         className="content-row"
                         key={c.id}
@@ -1257,6 +1370,18 @@ export default function App({ accessToken = "" }) {
                       </div>
                     )}
                   </div>
+                )}
+                {!calendar && (
+                  <Pagination
+                    page={currentPlanPage}
+                    total={planned.length}
+                    pageSize={15}
+                    label="posts"
+                    onChange={(page) => {
+                      setPlanPage(page);
+                      setSelected([]);
+                    }}
+                  />
                 )}
               </>
             )}
@@ -1881,7 +2006,7 @@ export default function App({ accessToken = "" }) {
     </ModalContext.Provider>
   );
 }
-function SelectionBar({ selected, ids, onSelect, onDelete, label }) {
+function SelectionBar({ selected, ids, onSelect, onDelete, label, pageOnly = false }) {
   if (!ids.length) return null;
   const all = ids.every((id) => selected.includes(id));
   return (
@@ -1898,7 +2023,7 @@ function SelectionBar({ selected, ids, onSelect, onDelete, label }) {
             )
           }
         />{" "}
-        Select all {label}
+        {pageOnly ? `Select page ${label}` : `Select all ${label}`}
       </label>
       {selected.length > 0 && (
         <>
