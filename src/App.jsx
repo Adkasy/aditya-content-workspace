@@ -197,6 +197,7 @@ export default function App({ accessToken = "" }) {
     [view, setView] = useState("dashboard"),
     [modal, setModal] = useState(null),
     [query, setQuery] = useState(""),
+    [ideaUsage, setIdeaUsage] = useState("all"),
     [filter, setFilter] = useState("All"),
     [sortBy, setSortBy] = useState("id-asc"),
     [statuses, setStatuses] = useState([]),
@@ -419,6 +420,23 @@ export default function App({ accessToken = "" }) {
       0,
       data.ideas.findIndex((entry) => entry.id === ideaId),
     );
+  const ideaPostCounts = new Map();
+  for (const content of data.contents) {
+    ideaPostCounts.set(
+      content.ideaId,
+      (ideaPostCounts.get(content.ideaId) || 0) + 1,
+    );
+  }
+  const visibleIdeas = data.ideas.filter((entry) => {
+    const count = ideaPostCounts.get(entry.id) || 0;
+    return (
+      `${entry.code} ${entry.title}`
+        .toLowerCase()
+        .includes(query.toLowerCase()) &&
+      (ideaUsage === "all" ||
+        (ideaUsage === "unused" ? count === 0 : count > 0))
+    );
+  });
   const planned = sortContents(
     data.contents.filter(
       (c) =>
@@ -856,28 +874,41 @@ export default function App({ accessToken = "" }) {
                       aria-label="Search ideas"
                       placeholder="Search idea title or ID…"
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setSelected([]);
+                      }}
                     />
                   </div>
-                  <span className="text-sm text-stone-500">
-                    {data.ideas.length} saved ideas
+                  <Dropdown
+                    label="Filter ideas by usage"
+                    className="idea-usage-filter"
+                    value={ideaUsage}
+                    options={[
+                      { value: "all", label: "All ideas" },
+                      { value: "unused", label: "Unused · 0 posts" },
+                      { value: "used", label: "Used ideas" },
+                    ]}
+                    onChange={(value) => {
+                      setIdeaUsage(value);
+                      setSelected([]);
+                    }}
+                  />
+                  <span className="idea-results text-sm text-stone-500">
+                    {ideaUsage === "all" && !query
+                      ? `${data.ideas.length} saved ideas`
+                      : `${visibleIdeas.length} of ${data.ideas.length} ideas`}
                   </span>
                 </div>
                 <SelectionBar
                   selected={selected}
-                  ids={data.ideas.map((i) => i.id)}
+                  ids={visibleIdeas.map((i) => i.id)}
                   onSelect={setSelected}
                   onDelete={() => requestDelete("idea", selected)}
                   label="ideas"
                 />
                 <div className="idea-grid">
-                  {data.ideas
-                    .filter((i) =>
-                      `${i.code} ${i.title}`
-                        .toLowerCase()
-                        .includes(query.toLowerCase()),
-                    )
-                    .map((i) => (
+                  {visibleIdeas.map((i) => (
                       <article
                         className="idea-card"
                         key={i.id}
@@ -931,12 +962,20 @@ export default function App({ accessToken = "" }) {
                               "No angle yet. Open this idea to develop your approach."}
                           </p>
                           <div className="idea-footer">
-                            <span>
-                              {
-                                data.contents.filter((c) => c.ideaId === i.id)
-                                  .length
-                              }{" "}
-                              planned posts
+                            <span
+                              className={`idea-post-count ${(ideaPostCounts.get(i.id) || 0) > 0 ? "has-posts" : "unused"}`}
+                            >
+                              <Clapperboard
+                                size={14}
+                                strokeWidth={1.8}
+                                aria-hidden="true"
+                              />
+                              <strong>{ideaPostCounts.get(i.id) || 0}</strong>
+                              <span>
+                                {(ideaPostCounts.get(i.id) || 0) === 1
+                                  ? "planned post"
+                                  : "planned posts"}
+                              </span>
                             </span>
                             <button
                               aria-label={`Plan ${i.title}`}
@@ -949,6 +988,19 @@ export default function App({ accessToken = "" }) {
                       </article>
                     ))}
                 </div>
+                {!visibleIdeas.length && (
+                  <Empty
+                    icon={Lightbulb}
+                    title={
+                      ideaUsage === "unused" ? "No unused ideas" : "No ideas found"
+                    }
+                    text={
+                      ideaUsage === "unused"
+                        ? "Every idea here already has a content plan. Try another filter or search."
+                        : "Try another search or usage filter."
+                    }
+                  />
+                )}
               </>
             )}
             {view === "plan" && (

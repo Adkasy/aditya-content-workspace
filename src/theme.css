@@ -101,6 +101,16 @@ html[data-theme="dark"] .idea-footer,
 html[data-theme="dark"] .compact-row,
 html[data-theme="dark"] .page-footer,
 html[data-theme="dark"] .record-meta { border-color: #393844; }
+html[data-theme="dark"] .idea-post-count {
+  background: #40334f;
+  border-color: #73598b;
+  color: #efd9ff;
+}
+html[data-theme="dark"] .idea-post-count.unused {
+  background: #30303a;
+  border-color: #514b58;
+  color: #d0c4cd;
+}
 html[data-theme="dark"] .dashboard-grid .compact-row,
 html[data-theme="dark"] .dashboard-grid .attention-card {
   background: #292a36;
