@@ -102,9 +102,9 @@ html[data-theme="dark"] .compact-row,
 html[data-theme="dark"] .page-footer,
 html[data-theme="dark"] .record-meta { border-color: #393844; }
 html[data-theme="dark"] .idea-post-count {
-  background: #40334f;
-  border-color: #73598b;
-  color: #efd9ff;
+  background: #483226;
+  border-color: #78543c;
+  color: #ffdbbd;
 }
 html[data-theme="dark"] .idea-post-count.unused {
   background: #30303a;
