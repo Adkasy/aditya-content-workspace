@@ -2,6 +2,12 @@
 
 Personal content planning app built with **React + JavaScript + Tailwind CSS**, Vite, and the open-source Tiptap rich-text editor. Cream/yellow/lavender design with responsive layouts and reduced-motion support.
 
+## Live demo
+
+**[Open the interactive demo](https://aditya-content-workspace.vercel.app/?demo=1)** · Explore with sample data. Changes stay in your browser, and **Reset demo** restores the examples.
+
+The personal workspace is separate and requires its private link.
+
 ## Run locally
 
 Requires Node.js 22.12+ (tested on Node 24).
@@ -33,7 +39,7 @@ New workspaces start with an empty Idea Bank and Content Plan.
 
 Production URL: [aditya-content-workspace.vercel.app](https://aditya-content-workspace.vercel.app). The GitHub `main` branch is connected to the Vercel project; the Supabase database migrations have been applied to project `pcewucutljquhbhzwhsx`.
 
-The [public interactive demo](https://aditya-content-workspace.vercel.app/?demo=1) uses fictional sample ideas and posts. Visitors can edit them and use **Reset demo** to restore the examples. Demo changes stay in that visitor's browser under a separate IndexedDB key and never read from or write to Supabase. Removing `?demo=1` opens the private-link connection screen in a browser that has not already connected to the personal workspace.
+The public interactive demo uses fictional sample ideas and posts. Demo changes stay in that visitor's browser under a separate IndexedDB key and never read from or write to Supabase. Removing `?demo=1` opens the private-link connection screen in a browser that has not already connected to the personal workspace.
 
 Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. There is no login screen. The workspace uses a private link: open it once on each device, then the browser remembers it and the root URL opens the home screen directly. Profile has **Copy private link** for connecting another device. Anyone who has the link can read and edit the workspace; keep it private. Clearing browser data removes that device's saved link, so open the private link again.
 
