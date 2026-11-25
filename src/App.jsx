@@ -732,7 +732,6 @@ export default function App({ accessToken = "", demo = false }) {
                   <button type="button" onClick={() => setModal({ type: "resetDemo" })}>
                     Reset demo
                   </button>
-                  <a href="/">Private workspace <ArrowUpRight size={15} /></a>
                 </div>
               </div>
             )}
