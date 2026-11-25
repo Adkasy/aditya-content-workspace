@@ -1,4 +1,52 @@
 import { test, expect } from "@playwright/test";
+import { seed } from "../src/lib/model.js";
+
+const dateField = (page, label) =>
+  page
+    .locator("label.field")
+    .filter({ hasText: label })
+    .locator('input[type="date"]');
+
+test.beforeEach(async ({ page }) => {
+  const token = "A".repeat(43); // An inert test token; never points to a real workspace.
+  let workspace = seed();
+  let revision = 1;
+  workspace.ideas = [
+    "Michelin Guide",
+    "Godzilla",
+    "Underdog Effect",
+    "Kota & Emosi",
+  ].map((title, index) => ({
+    id: `test-idea-${index + 1}`,
+    code: `IDEA-${String(index + 1).padStart(3, "0")}`,
+    title,
+    angle: "",
+    concept: "",
+    reference: "",
+    createdAt: "2026-11-01T00:00:00.000Z",
+    updatedAt: "2026-11-01T00:00:00.000Z",
+  }));
+  await page.addInitScript((value) => {
+    localStorage.setItem("aditya-private-workspace-token", value);
+  }, token);
+  await page.route("**/rpc/get_shared_workspace", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ snapshot: workspace, revision }]),
+    }),
+  );
+  await page.route("**/rpc/save_shared_workspace", (route) => {
+    workspace = route.request().postDataJSON().new_snapshot;
+    revision += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(revision),
+    });
+  });
+});
+
 test("idea modal closes after saving; whole card opens; outside click persists", async ({
   page,
 }) => {
@@ -97,8 +145,8 @@ test("calendar drag changes date and preserves time without an undo banner", asy
     .click();
   await page.getByRole("button", { name: "IDEA-001 Michelin Guide" }).click();
   await page
-    .getByLabel("Scheduled date (WIB)", { exact: true })
-    .fill("2026-11-10");
+    .locator('label.field:has-text("Scheduled date (WIB)") input[type="date"]')
+    .fill("2026-11-10", { force: true });
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await page.locator('summary[aria-label="Calendar year"]').click();
@@ -109,7 +157,7 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   await page.locator('summary[aria-label="Choose week"]').click();
   await page
     .getByRole("listbox", { name: "Choose week" })
-    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .getByRole("option", { name: "9–15 Nov" })
     .click();
   const card = page.locator(".day .calendar-item");
   const start = await card.boundingBox();
@@ -131,10 +179,12 @@ test("calendar drag changes date and preserves time without an undo banner", asy
   await expect(
     page.locator(".day").nth(3).locator(".calendar-item"),
   ).toHaveCount(1);
+  // The drag handler briefly suppresses the release click.
+  await page.waitForTimeout(150);
   await page.locator(".calendar-item").click();
-  await expect(
-    page.getByLabel("Scheduled date (WIB)", { exact: true }),
-  ).toHaveValue("2026-11-12");
+  await expect(dateField(page, "Scheduled date (WIB)")).toHaveValue(
+    "2026-11-12",
+  );
   await expect(page.getByLabel("Scheduled time")).toHaveValue("19:00");
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(
@@ -220,7 +270,9 @@ test("production rhythm updates when a post moves out of Ready", async ({
     .getByRole("listbox", { name: "Production status" })
     .getByRole("option", { name: "Ready" })
     .click();
-  await page.getByLabel("Actual completion date").fill("2026-11-11");
+  await dateField(page, "Actual completion date").fill("2026-11-11", {
+    force: true,
+  });
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
@@ -353,10 +405,12 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
     };
   });
   await page
-    .getByLabel("Scheduled date (WIB)")
+    .locator('label.field:has-text("Scheduled date (WIB)") input[type="date"]')
     .click({ position: { x: 20, y: 18 } });
   expect(await page.evaluate(() => window.pickerCalls)).toBe(1);
-  await page.getByLabel("Scheduled date (WIB)").fill("2026-11-11");
+  await dateField(page, "Scheduled date (WIB)").fill("2026-11-11", {
+    force: true,
+  });
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 1800 });
@@ -375,7 +429,7 @@ test("avatar backgrounds, filter width, and selection toolbar stay stable", asyn
   await page.locator('summary[aria-label="Choose week"]').click();
   await page
     .getByRole("listbox", { name: "Choose week" })
-    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .getByRole("option", { name: "9–15 Nov" })
     .click();
   await page.screenshot({ path: "test-results/calendar.png" });
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
@@ -555,8 +609,8 @@ test("placeholder cover follows its idea across bank, list, and calendar", async
   await page.getByRole("button", { name: "IDEA-002 Godzilla" }).click();
   await expect(page.locator("dialog .cover").first()).toHaveClass(/cover-1/);
   await page
-    .getByLabel("Scheduled date (WIB)", { exact: true })
-    .fill("2026-11-10");
+    .locator('label.field:has-text("Scheduled date (WIB)") input[type="date"]')
+    .fill("2026-11-10", { force: true });
   await page.getByRole("button", { name: "Save & close" }).click();
   const listCover = await page
     .locator(".content-row .cover")
@@ -570,7 +624,7 @@ test("placeholder cover follows its idea across bank, list, and calendar", async
   await page.locator('summary[aria-label="Choose week"]').click();
   await page
     .getByRole("listbox", { name: "Choose week" })
-    .getByRole("option", { name: "9 Nov – 15 Nov" })
+    .getByRole("option", { name: "9–15 Nov" })
     .click();
   const calendarCover = await page
     .locator(".calendar-item .cover")
@@ -609,7 +663,7 @@ test("content list sorts by ID and scheduled release date", async ({
       .first()
       .click();
     await page.getByRole("button", { name: idea }).click();
-    await page.getByLabel("Scheduled date (WIB)", { exact: true }).fill(date);
+    await dateField(page, "Scheduled date (WIB)").fill(date, { force: true });
     await page.getByRole("button", { name: "Save & close" }).click();
   }
   const codes = () => page.locator(".content-row .id-chip").allTextContents();
