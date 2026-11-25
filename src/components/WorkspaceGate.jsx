@@ -30,9 +30,11 @@ function initialToken() {
 }
 
 export default function WorkspaceGate() {
-  const [token, setToken] = useState(initialToken);
+  const demo = new URLSearchParams(window.location.search).get("demo") === "1";
+  const [token, setToken] = useState(() => demo ? "" : initialToken());
   const [error, setError] = useState("");
 
+  if (demo) return <App key="demo" demo />;
   if (!cloudConfigured) {
     if (import.meta.env.PROD)
       return <div className="connect-page"><div className="connect-card"><h1>Cloud setup is incomplete</h1><p>Set the Supabase URL and publishable key in Vercel, then redeploy.</p></div></div>;
@@ -58,6 +60,7 @@ export default function WorkspaceGate() {
           <button className="btn primary">Open workspace</button>
         </form>
         {error && <p role="alert" className="connect-error">{error}</p>}
+        <a className="demo-gate-link" href="/?demo=1">Explore the public demo</a>
       </div>
     </div>
   );

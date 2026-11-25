@@ -11,7 +11,8 @@ const revisions = new Map();
 const baselines = new Map();
 const queues = new Map();
 
-export async function loadWorkspace(accessToken) {
+export async function loadWorkspace(accessToken, { demo = false } = {}) {
+  if (demo) return migrateWorkspace(await (await db).get("workspace", "demo"));
   if (!supabase) return migrateWorkspace(await (await db).get("workspace", "current"));
   const { data, error } = await supabase.rpc("get_shared_workspace", {
     access_token: accessToken,
@@ -24,7 +25,11 @@ export async function loadWorkspace(accessToken) {
   return snapshot;
 }
 
-export async function saveWorkspace(value, accessToken) {
+export async function saveWorkspace(value, accessToken, { demo = false } = {}) {
+  if (demo) {
+    await (await db).put("workspace", value, "demo");
+    return value;
+  }
   await (await db).put("workspace", value, "current");
   if (!supabase) return value;
   const submittedBase = baselines.get(accessToken);

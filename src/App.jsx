@@ -60,6 +60,7 @@ import {
   validateBackup,
 } from "./lib/model.js";
 import { loadWorkspace, saveWorkspace, makeThumbnail } from "./lib/storage.js";
+import { createDemoWorkspace } from "./lib/demoWorkspace.js";
 import { cloudConfigured } from "./lib/supabase.js";
 import { mergeWorkspace, sameWorkspace } from "./lib/mergeWorkspace.js";
 import { THEME_KEY, readThemePreference, resolvedTheme } from "./lib/theme.js";
@@ -260,7 +261,8 @@ function CalendarCardBody({ content, coverIndex }) {
   );
 }
 
-export default function App({ accessToken = "" }) {
+export default function App({ accessToken = "", demo = false }) {
+  const cloudSync = cloudConfigured && !demo;
   const [data, setData] = useState(null),
     [themePreference, setThemePreference] = useState(readThemePreference),
     [view, setView] = useState("dashboard"),
@@ -301,9 +303,11 @@ export default function App({ accessToken = "" }) {
   }, [themePreference]);
   useEffect(() => {
     const name = data?.workspaceName?.trim();
-    document.title = name ? `${name} — Content Workspace` : "Content Workspace";
+    document.title = name
+      ? `${demo ? "Demo · " : ""}${name} — Content Workspace`
+      : "Content Workspace";
     return () => { document.title = "Content Workspace"; };
-  }, [data?.workspaceName]);
+  }, [data?.workspaceName, demo]);
   useEffect(() => setSelected([]), [view]);
   useEffect(() => () => dragCleanup.current?.(), []);
   const notify = (message) => {
@@ -320,11 +324,11 @@ export default function App({ accessToken = "" }) {
   }
   useEffect(() => {
     let alive = true;
-    loadWorkspace(accessToken)
+    loadWorkspace(accessToken, { demo })
       .then((saved) => {
         if (alive) {
           skipInitialSave.current = Boolean(saved);
-          setData(saved || seed());
+          setData(saved || (demo ? createDemoWorkspace() : seed()));
         }
       })
       .catch((error) => setLoadError(error.message || "Could not open the workspace."));
@@ -332,7 +336,7 @@ export default function App({ accessToken = "" }) {
       alive = false;
       clearTimeout(toastTimer.current);
     };
-  }, [accessToken]);
+  }, [accessToken, demo]);
   useEffect(() => {
     if (!data) return;
     if (skipInitialSave.current) {
@@ -349,7 +353,7 @@ export default function App({ accessToken = "" }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(
       () =>
-        saveWorkspace(data, accessToken)
+        saveWorkspace(data, accessToken, { demo })
           .then((saved) => {
             reflectSaved(data, saved);
             if (n === generation.current) {
@@ -366,7 +370,7 @@ export default function App({ accessToken = "" }) {
       350,
     );
     return () => clearTimeout(timer.current);
-  }, [data, accessToken]);
+  }, [data, accessToken, demo]);
   useEffect(() => {
     const guard = (e) => {
       if (saveState === "saving" || saveState === "error") {
@@ -420,7 +424,7 @@ export default function App({ accessToken = "" }) {
           };
     try {
       setSaveState("saving");
-      const saved = await saveWorkspace(next, accessToken);
+      const saved = await saveWorkspace(next, accessToken, { demo });
       skipInitialSave.current = true;
       setData(saved);
       setSaveState("saved");
@@ -434,6 +438,29 @@ export default function App({ accessToken = "" }) {
       setSaveState("error");
       setSaveError(error.message);
       notify("Delete failed. Check the error in this dialog.");
+    }
+  }
+  async function resetDemo() {
+    if (!demo) return;
+    clearTimeout(timer.current);
+    ++generation.current;
+    try {
+      setSaveState("saving");
+      const fresh = await saveWorkspace(createDemoWorkspace(), "", { demo: true });
+      skipInitialSave.current = true;
+      setData(fresh);
+      setView("dashboard");
+      setQuery("");
+      setSelected([]);
+      setSaveState("saved");
+      setSaveError("");
+      setLoadError("");
+      setModal(null);
+      notify("Demo restored.");
+    } catch (error) {
+      setSaveState("error");
+      setSaveError(error.message || "Could not reset the demo.");
+      if (loadError) setLoadError(error.message || "Could not reset the demo.");
     }
   }
   async function copy(text) {
@@ -467,7 +494,7 @@ export default function App({ accessToken = "" }) {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `aditya-workspace-${dateKey()}.json`;
+    a.download = `${demo ? "demo" : "aditya"}-workspace-${dateKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -475,9 +502,16 @@ export default function App({ accessToken = "" }) {
     return (
       <main className="connect-page">
         <div className="connect-card">
-        <h1>Could not open workspace</h1>
-        <p>{loadError}</p>
-        {accessToken && <button className="btn" onClick={() => { window.localStorage.removeItem("aditya-private-workspace-token"); window.location.assign("/"); }}>Use another private link</button>}
+          <h1>Could not open workspace</h1>
+          <p>{loadError}</p>
+          {demo ? (
+            <button className="btn" onClick={resetDemo}>Reset demo</button>
+          ) : accessToken ? (
+            <button className="btn" onClick={() => {
+              window.localStorage.removeItem("aditya-private-workspace-token");
+              window.location.assign("/");
+            }}>Use another private link</button>
+          ) : null}
         </div>
       </main>
     );
@@ -564,7 +598,7 @@ export default function App({ accessToken = "" }) {
     clearTimeout(timer.current);
     ++generation.current;
     try {
-      const saved = await saveWorkspace(data, accessToken);
+      const saved = await saveWorkspace(data, accessToken, { demo });
       reflectSaved(data, saved);
       setSaveState("saved");
       setSaveError("");
@@ -615,7 +649,7 @@ export default function App({ accessToken = "" }) {
       value={{
         type: modal?.type,
         status: saveState,
-        cloud: cloudConfigured,
+        cloud: cloudSync,
         error: saveError,
         save: saveNow,
         back: ["script", "upload"].includes(modal?.type)
@@ -686,6 +720,22 @@ export default function App({ accessToken = "" }) {
         </aside>
         <main className="main">
           <div className="page">
+            {demo && (
+              <div className="demo-banner" role="note">
+                <div className="demo-banner-copy">
+                  <Sparkles size={18} aria-hidden="true" />
+                  <span>
+                    <strong>Demo mode</strong> · Sample data saved only in this browser.
+                  </span>
+                </div>
+                <div className="demo-banner-actions">
+                  <button type="button" onClick={() => setModal({ type: "resetDemo" })}>
+                    Reset demo
+                  </button>
+                  <a href="/">Private workspace <ArrowUpRight size={15} /></a>
+                </div>
+              </div>
+            )}
             <div className={`page-heading ${view === "plan" ? "plan-heading" : ""}`}>
               <div>
                 <h1>
@@ -1386,10 +1436,14 @@ export default function App({ accessToken = "" }) {
               </>
             )}
             <footer className="page-footer">
-              <span>ADITYA / CONTENT WORKSPACE</span>
+              <span>{data.workspaceName.toUpperCase()} / CONTENT WORKSPACE</span>
               <span role="status">
                 {saveState === "saved"
-                  ? cloudConfigured ? "✓ Synced to cloud" : "✓ Saved in this browser"
+                  ? demo
+                    ? "✓ Demo saved in this browser"
+                    : cloudSync
+                      ? "✓ Synced to cloud"
+                      : "✓ Saved in this browser"
                   : saveState === "saving"
                     ? "Saving…"
                     : saveError || "Save failed — export a backup before closing"}
@@ -1426,7 +1480,7 @@ export default function App({ accessToken = "" }) {
                 const next = { ...data, ideas: [...data.ideas, i] };
                 clearTimeout(timer.current);
                 try {
-                  const saved = await saveWorkspace(next, accessToken);
+                  const saved = await saveWorkspace(next, accessToken, { demo });
                   skipInitialSave.current = true;
                   setData(saved);
                   setSaveState("saved");
@@ -1857,6 +1911,20 @@ export default function App({ accessToken = "" }) {
             </p>
           </Modal>
         )}
+        {modal?.type === "resetDemo" && demo && (
+          <Modal
+            title="Reset demo data?"
+            subtitle="DEMO MODE"
+            primaryLabel="Reset demo"
+            onPrimary={resetDemo}
+            onClose={() => setModal(null)}
+          >
+            <p className="delete-copy">
+              This replaces your changes to the sample ideas and posts in this browser.
+              Your private workspace is separate and will not change.
+            </p>
+          </Modal>
+        )}
         {modal?.type === "settings" && (
           <Modal
             title="Profile & workspace"
@@ -1958,12 +2026,20 @@ export default function App({ accessToken = "" }) {
               />
             </Field>
             <div className="summary">
-              {cloudConfigured ? <Cloud size={23} /> : <CloudOff size={23} />}
-              <h3 className="mt-3">{cloudConfigured ? "Cloud sync is on" : "Data stays in this browser"}</h3>
+              {cloudSync ? <Cloud size={23} /> : <CloudOff size={23} />}
+              <h3 className="mt-3">
+                {cloudSync
+                  ? "Cloud sync is on"
+                  : demo
+                    ? "Demo data stays in this browser"
+                    : "Data stays in this browser"}
+              </h3>
               <p className="text-sm mt-2 mb-4">
-                {cloudConfigured
-                  ? "Changes sync through your private workspace link. Export a backup before replacing or deleting records."
-                  : "Local preview mode. Export a backup to move data to your cloud workspace."}
+                {demo
+                  ? "This is a sample workspace for exploring the app. Changes stay on this device; use Reset demo to restore the examples."
+                  : cloudSync
+                    ? "Changes sync through your private workspace link. Export a backup before replacing or deleting records."
+                    : "Local preview mode. Export a backup to move data to your cloud workspace."}
               </p>
               <div className="backup-actions">
                 <button className="btn" aria-label="Export backup JSON" onClick={exportBackup}>
@@ -1980,7 +2056,7 @@ export default function App({ accessToken = "" }) {
                 />
               </div>
             </div>
-            {cloudConfigured && accessToken && (
+            {cloudSync && accessToken && (
               <div className="private-link-card">
                 <h3>Open on another device</h3>
                 <p>Copy this private link and open it once on your phone or tablet. Keep it to yourself: anyone with the link can edit this workspace.</p>

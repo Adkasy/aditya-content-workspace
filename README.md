@@ -33,6 +33,8 @@ New workspaces start with an empty Idea Bank and Content Plan.
 
 Production URL: [aditya-content-workspace.vercel.app](https://aditya-content-workspace.vercel.app). The GitHub `main` branch is connected to the Vercel project; the Supabase database migrations have been applied to project `pcewucutljquhbhzwhsx`.
 
+The [public interactive demo](https://aditya-content-workspace.vercel.app/?demo=1) uses fictional sample ideas and posts. Visitors can edit them and use **Reset demo** to restore the examples. Demo changes stay in that visitor's browser under a separate IndexedDB key and never read from or write to Supabase. Removing `?demo=1` opens the private-link connection screen in a browser that has not already connected to the personal workspace.
+
 Production requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. There is no login screen. The workspace uses a private link: open it once on each device, then the browser remembers it and the root URL opens the home screen directly. Profile has **Copy private link** for connecting another device. Anyone who has the link can read and edit the workspace; keep it private. Clearing browser data removes that device's saved link, so open the private link again.
 
 Supabase stores the shared workspace as one JSON snapshot (maximum 20 MB). A browser-local recovery copy is kept, but cloud sync needs an internet connection; failed saves are shown in the app. Edits from another device appear after a reload. Concurrent edits are rejected rather than silently overwriting one another; export a JSON backup before reloading if a conflict appears. The user's previous local data was intentionally not imported because the Idea Bank and Content Plan were reset to empty.

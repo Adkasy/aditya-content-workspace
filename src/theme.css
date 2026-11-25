@@ -40,6 +40,8 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] body { background: #15151d; color: #f3eee9; }
 html[data-theme="dark"] ::selection { background: #745196; color: #fff; }
+html[data-theme="dark"] .demo-banner { background: #20362f; border-color: #3d6b5d; color: #d4f3e6; }
+html[data-theme="dark"] .demo-gate-link { color: #d8b4ef; }
 
 /* Shell, navigation, and dashboard */
 html[data-theme="dark"] .sidebar { background: #191a23; border-color: #34343e; }
